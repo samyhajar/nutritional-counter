@@ -1,0 +1,41 @@
+import * as z from "zod";
+
+/**
+ * Server-side environment access. Parsed lazily so that build steps and
+ * scripts that do not touch the database can still import modules.
+ */
+const serverEnvSchema = z.object({
+  DATABASE_URL: z.string().url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.string().url(),
+  OWNER_USER_ID: z.string().min(1).optional(),
+  USDA_API_KEY: z.string().optional(),
+  OFF_CONTACT: z.string().optional(),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+let cached: ServerEnv | undefined;
+
+export function getServerEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = serverEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid server environment: ${issues}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+export function requireEnv(name: keyof ServerEnv): string {
+  const value = getServerEnv()[name];
+  if (!value) throw new Error(`Missing required environment variable ${name}`);
+  return String(value);
+}

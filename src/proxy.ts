@@ -1,0 +1,33 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Coarse, optimistic routing guard: redirects based on the presence of the
+ * session cookie only. It does NOT validate the session; every page, server
+ * action and route handler performs its own check via requireOwner().
+ */
+export function proxy(request: NextRequest) {
+  const hasSessionCookie = Boolean(getSessionCookie(request, { cookiePrefix: "nc" }));
+  const { pathname } = request.nextUrl;
+  const isLoginRoute = pathname === "/login";
+
+  if (!hasSessionCookie && !isLoginRoute) {
+    const login = new URL("/login", request.url);
+    if (pathname !== "/") login.searchParams.set("next", pathname);
+    return NextResponse.redirect(login);
+  }
+  if (hasSessionCookie && isLoginRoute) {
+    return NextResponse.redirect(new URL("/today", request.url));
+  }
+
+  const response = NextResponse.next();
+  // Authenticated HTML must never be cached by browsers, proxies or the service worker.
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/((?!api|_next/static|_next/image|icons|sw\\.js|manifest\\.webmanifest|favicon\\.ico|.*\\.(?:png|svg|jpg|jpeg|webp|ico|txt|woff2?)$).*)",
+  ],
+};
