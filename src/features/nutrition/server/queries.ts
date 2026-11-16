@@ -9,6 +9,7 @@ import type { LocalDate } from "@/lib/dates/local-date";
 
 import { buildSnapshot, type MealSlot } from "../domain/entry";
 import { num, progress, sumAmounts, type Amounts, type GoalProgress, type Totals } from "../domain/nutrients";
+import { expandQuery } from "../domain/search-synonyms";
 
 export interface FoodWithServings extends FoodItem {
   servings: FoodServing[];
@@ -23,14 +24,15 @@ export async function getFood(id: string): Promise<FoodWithServings | null> {
   return { ...item, servings };
 }
 
-/** Local catalog search: every word must appear in name, German name, synonyms or brand. */
+/** Local catalog search: every query word (or a synonym of it) must appear in name, German name, synonyms or brand. */
 export async function searchCatalog(query: string, limit = 30): Promise<FoodItem[]> {
-  const words = query.trim().split(/\s+/).filter(Boolean).slice(0, 5);
-  if (words.length === 0) return [];
+  const groups = expandQuery(query);
+  if (groups.length === 0) return [];
   const db = getDb();
   const haystack = sql`coalesce(${foodItem.name},'') || ' ' || coalesce(${foodItem.nameDe},'') || ' ' || coalesce(${foodItem.synonyms},'') || ' ' || coalesce(${foodItem.brand},'')`;
-  const conditions = words.map((w) => ilike(haystack, `%${w.replace(/[%_]/g, "")}%`));
-  const first = words[0]!.replace(/[%_]/g, "");
+  const clean = (w: string) => w.replace(/[%_]/g, "");
+  const conditions = groups.map((alts) => or(...alts.map((w) => ilike(haystack, `%${clean(w)}%`)))!);
+  const first = clean(groups[0]![0]!);
   return db
     .select()
     .from(foodItem)
@@ -168,5 +170,3 @@ export async function listDayTotals(userId: string, from: LocalDate, to: LocalDa
   }
   return [...byDate.entries()].map(([date, list]) => ({ date, totals: sumAmounts(list) }));
 }
-
-export { or };
