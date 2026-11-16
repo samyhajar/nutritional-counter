@@ -1,0 +1,292 @@
+import "server-only";
+
+import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
+
+import { getDb } from "@/lib/db/client";
+import {
+  exercise,
+  plannedWorkout,
+  profile,
+  scheduleRule,
+  sessionExercise,
+  templateExercise,
+  workoutSession,
+  workoutSet,
+  workoutTemplate,
+  type Exercise,
+  type PlannedWorkout,
+  type SessionExercise,
+  type TemplateExercise,
+  type WorkoutSession,
+  type WorkoutSet,
+  type WorkoutTemplate,
+} from "@/lib/db/schema";
+import { addLocalDays, compareLocalDates, type LocalDate } from "@/lib/dates/local-date";
+
+import { expectedWorkouts, missingPlanned } from "../domain/schedule";
+import { suggestNext, type PriorPerformance, type Suggestion } from "../domain/progression";
+
+export interface TemplateWithExercises extends WorkoutTemplate {
+  exercises: (TemplateExercise & { exercise: Exercise })[];
+}
+
+export async function listTemplates(): Promise<TemplateWithExercises[]> {
+  const db = getDb();
+  const templates = await db.select().from(workoutTemplate).where(eq(workoutTemplate.isActive, true)).orderBy(asc(workoutTemplate.sort));
+  const rows = await db
+    .select({ te: templateExercise, ex: exercise })
+    .from(templateExercise)
+    .innerJoin(exercise, eq(exercise.id, templateExercise.exerciseId))
+    .orderBy(asc(templateExercise.templateId), asc(templateExercise.sort));
+  return templates.map((t) => ({
+    ...t,
+    exercises: rows.filter((r) => r.te.templateId === t.id).map((r) => ({ ...r.te, exercise: r.ex })),
+  }));
+}
+
+export async function getTemplateByCode(code: string): Promise<TemplateWithExercises | null> {
+  const all = await listTemplates();
+  return all.find((t) => t.code === code) ?? null;
+}
+
+export async function listExercises(): Promise<Exercise[]> {
+  return getDb().select().from(exercise).where(eq(exercise.isArchived, false)).orderBy(asc(exercise.name));
+}
+
+export async function getExerciseBySlug(slug: string): Promise<Exercise | null> {
+  const rows = await getDb().select().from(exercise).where(eq(exercise.slug, slug)).limit(1);
+  return rows[0] ?? null;
+}
+
+export interface PlannedWithTemplate extends PlannedWorkout {
+  template: WorkoutTemplate;
+  session: Pick<WorkoutSession, "id" | "status"> | null;
+}
+
+/** Creates any planned rows the weekly rules call for in [from, from+days) and returns the range. */
+export async function ensurePlanned(userId: string, from: LocalDate, days: number): Promise<void> {
+  const db = getDb();
+  const to = addLocalDays(from, days - 1);
+  const rules = await db.select().from(scheduleRule).where(eq(scheduleRule.userId, userId));
+  const expected = expectedWorkouts(
+    rules.map((r) => ({ weekday: r.weekday, templateId: r.templateId, preferredTime: r.preferredTime, effectiveFrom: r.effectiveFrom, effectiveTo: r.effectiveTo })),
+    from,
+    days,
+  );
+  if (expected.length === 0) return;
+  const existing = await db
+    .select({ templateId: plannedWorkout.templateId, originalDate: plannedWorkout.originalDate, plannedDate: plannedWorkout.plannedDate, status: plannedWorkout.status })
+    .from(plannedWorkout)
+    .where(and(eq(plannedWorkout.userId, userId), gte(plannedWorkout.originalDate, from), lte(plannedWorkout.originalDate, to)));
+  const missing = missingPlanned(expected, existing);
+  if (missing.length === 0) return;
+  await db
+    .insert(plannedWorkout)
+    .values(missing.map((m) => ({ userId, templateId: m.templateId, plannedDate: m.date, originalDate: m.date, plannedTime: m.time })))
+    .onConflictDoNothing();
+}
+
+export async function getPlannedRange(userId: string, from: LocalDate, to: LocalDate): Promise<PlannedWithTemplate[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ p: plannedWorkout, t: workoutTemplate })
+    .from(plannedWorkout)
+    .innerJoin(workoutTemplate, eq(workoutTemplate.id, plannedWorkout.templateId))
+    .where(and(eq(plannedWorkout.userId, userId), gte(plannedWorkout.plannedDate, from), lte(plannedWorkout.plannedDate, to)))
+    .orderBy(asc(plannedWorkout.plannedDate), asc(plannedWorkout.plannedTime));
+  if (rows.length === 0) return [];
+  const sessions = await db
+    .select({ id: workoutSession.id, status: workoutSession.status, plannedWorkoutId: workoutSession.plannedWorkoutId })
+    .from(workoutSession)
+    .where(and(eq(workoutSession.userId, userId), inArray(workoutSession.plannedWorkoutId, rows.map((r) => r.p.id)), ne(workoutSession.status, "abandoned")));
+  return rows.map((r) => ({
+    ...r.p,
+    template: r.t,
+    session: sessions.find((s) => s.plannedWorkoutId === r.p.id) ?? null,
+  }));
+}
+
+export async function getPlannedById(userId: string, id: string): Promise<PlannedWithTemplate | null> {
+  const rows = await getDb()
+    .select({ p: plannedWorkout, t: workoutTemplate })
+    .from(plannedWorkout)
+    .innerJoin(workoutTemplate, eq(workoutTemplate.id, plannedWorkout.templateId))
+    .where(and(eq(plannedWorkout.userId, userId), eq(plannedWorkout.id, id)))
+    .limit(1);
+  const r = rows[0];
+  if (!r) return null;
+  const s = await getDb()
+    .select({ id: workoutSession.id, status: workoutSession.status })
+    .from(workoutSession)
+    .where(and(eq(workoutSession.plannedWorkoutId, id), ne(workoutSession.status, "abandoned")))
+    .limit(1);
+  return { ...r.p, template: r.t, session: s[0] ?? null };
+}
+
+export async function getActiveSession(userId: string): Promise<WorkoutSession | null> {
+  const rows = await getDb()
+    .select()
+    .from(workoutSession)
+    .where(and(eq(workoutSession.userId, userId), eq(workoutSession.status, "active")))
+    .orderBy(desc(workoutSession.startedAt))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export interface SessionExerciseDetail extends SessionExercise {
+  exercise: Exercise;
+  substitutedFor: Exercise | null;
+  sets: WorkoutSet[];
+  last: PriorPerformance | null;
+  suggestion: Suggestion;
+}
+
+export interface SessionDetail extends WorkoutSession {
+  exercises: SessionExerciseDetail[];
+  introPhase: boolean;
+}
+
+export async function getSessionDetail(userId: string, sessionId: string): Promise<SessionDetail | null> {
+  const db = getDb();
+  const sessions = await db
+    .select()
+    .from(workoutSession)
+    .where(and(eq(workoutSession.userId, userId), eq(workoutSession.id, sessionId)))
+    .limit(1);
+  const session = sessions[0];
+  if (!session) return null;
+
+  const introPhase = await isIntroPhase(userId, session.localDate);
+  const rows = await db
+    .select({ se: sessionExercise, ex: exercise })
+    .from(sessionExercise)
+    .innerJoin(exercise, eq(exercise.id, sessionExercise.exerciseId))
+    .where(eq(sessionExercise.sessionId, sessionId))
+    .orderBy(asc(sessionExercise.sort));
+  const sets = rows.length
+    ? await db
+        .select()
+        .from(workoutSet)
+        .where(inArray(workoutSet.sessionExerciseId, rows.map((r) => r.se.id)))
+        .orderBy(asc(workoutSet.setIndex))
+    : [];
+  const subIds = rows.map((r) => r.se.substitutedForId).filter((id): id is string => Boolean(id));
+  const subs = subIds.length ? await db.select().from(exercise).where(inArray(exercise.id, subIds)) : [];
+
+  const exercises: SessionExerciseDetail[] = [];
+  for (const r of rows) {
+    const last = await getLastPerformance(userId, r.se.exerciseId, session.id);
+    const timed = r.se.timeMaxSeconds !== null && r.se.timeMaxSeconds > 0;
+    const suggestion = suggestNext({
+      mode: timed ? "time" : "reps",
+      targetMin: timed ? (r.se.timeMinSeconds ?? 0) : r.se.repMin,
+      targetMax: timed ? (r.se.timeMaxSeconds ?? 0) : r.se.repMax,
+      incrementKg: Number(r.ex.incrementKg),
+      prior: last,
+      introPhase,
+    });
+    exercises.push({
+      ...r.se,
+      exercise: r.ex,
+      substitutedFor: subs.find((s) => s.id === r.se.substitutedForId) ?? null,
+      sets: sets.filter((s) => s.sessionExerciseId === r.se.id),
+      last,
+      suggestion,
+    });
+  }
+  return { ...session, exercises, introPhase };
+}
+
+/** Working sets from the most recent finished session (before `excludeSessionId`) that included the exercise. */
+export async function getLastPerformance(userId: string, exerciseId: string, excludeSessionId?: string): Promise<PriorPerformance | null> {
+  const db = getDb();
+  const rows = await db
+    .select({ se: sessionExercise, s: workoutSession })
+    .from(sessionExercise)
+    .innerJoin(workoutSession, eq(workoutSession.id, sessionExercise.sessionId))
+    .where(
+      and(
+        eq(workoutSession.userId, userId),
+        eq(workoutSession.status, "finished"),
+        eq(sessionExercise.exerciseId, exerciseId),
+        eq(sessionExercise.skipped, false),
+        excludeSessionId ? ne(workoutSession.id, excludeSessionId) : undefined,
+      ),
+    )
+    .orderBy(desc(workoutSession.localDate), desc(workoutSession.startedAt))
+    .limit(1);
+  const r = rows[0];
+  if (!r) return null;
+  const sets = await db.select().from(workoutSet).where(eq(workoutSet.sessionExerciseId, r.se.id)).orderBy(asc(workoutSet.setIndex));
+  return {
+    date: r.s.localDate,
+    painFlag: r.se.painFlag,
+    sets: sets.map((s) => ({
+      setType: s.setType,
+      completed: s.completed,
+      weightKg: s.weightKg === null ? null : Number(s.weightKg),
+      reps: s.reps,
+      durationSeconds: s.durationSeconds,
+      rir: s.rir === null ? null : Number(s.rir),
+    })),
+  };
+}
+
+export async function listSessions(userId: string, limit = 30): Promise<WorkoutSession[]> {
+  return getDb()
+    .select()
+    .from(workoutSession)
+    .where(and(eq(workoutSession.userId, userId), ne(workoutSession.status, "abandoned")))
+    .orderBy(desc(workoutSession.localDate), desc(workoutSession.startedAt))
+    .limit(limit);
+}
+
+export interface ExerciseHistoryPoint {
+  date: LocalDate;
+  sessionId: string;
+  bestWeightKg: number | null;
+  bestReps: number | null;
+  workingSets: number;
+  volumeKg: number;
+}
+
+export async function getExerciseHistory(userId: string, exerciseId: string, limit = 20): Promise<ExerciseHistoryPoint[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ se: sessionExercise, s: workoutSession })
+    .from(sessionExercise)
+    .innerJoin(workoutSession, eq(workoutSession.id, sessionExercise.sessionId))
+    .where(and(eq(workoutSession.userId, userId), eq(workoutSession.status, "finished"), eq(sessionExercise.exerciseId, exerciseId)))
+    .orderBy(desc(workoutSession.localDate))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const sets = await db
+    .select()
+    .from(workoutSet)
+    .where(and(inArray(workoutSet.sessionExerciseId, rows.map((r) => r.se.id)), eq(workoutSet.setType, "working"), eq(workoutSet.completed, true)));
+  return rows.map((r) => {
+    const mine = sets.filter((s) => s.sessionExerciseId === r.se.id);
+    const weights = mine.map((s) => (s.weightKg === null ? null : Number(s.weightKg))).filter((w): w is number => w !== null);
+    const reps = mine.map((s) => s.reps).filter((n): n is number => n !== null);
+    return {
+      date: r.s.localDate,
+      sessionId: r.s.id,
+      bestWeightKg: weights.length ? Math.max(...weights) : null,
+      bestReps: reps.length ? Math.max(...reps) : null,
+      workingSets: mine.length,
+      volumeKg: mine.reduce((sum, s) => sum + (s.weightKg === null || s.reps === null ? 0 : Number(s.weightKg) * s.reps), 0),
+    };
+  });
+}
+
+export async function isIntroPhase(userId: string, date: LocalDate): Promise<boolean> {
+  const rows = await getDb().select({ preferences: profile.preferences }).from(profile).where(eq(profile.userId, userId)).limit(1);
+  const prefs = (rows[0]?.preferences ?? {}) as { introVolumeUntil?: string };
+  return Boolean(prefs.introVolumeUntil && compareLocalDates(date, prefs.introVolumeUntil) <= 0);
+}
+
+export async function getIntroWorkingSets(userId: string): Promise<number> {
+  const rows = await getDb().select({ preferences: profile.preferences }).from(profile).where(eq(profile.userId, userId)).limit(1);
+  const prefs = (rows[0]?.preferences ?? {}) as { introWorkingSets?: number };
+  return prefs.introWorkingSets ?? 2;
+}

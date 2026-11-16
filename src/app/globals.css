@@ -97,6 +97,11 @@ body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+/* Page gutter: 16px, or more when the device has side insets (landscape notch). */
+@utility px-page {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

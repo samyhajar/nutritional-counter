@@ -19,7 +19,9 @@
     "db:studio": "drizzle-kit studio",
     "auth:schema": "pnpm dlx @better-auth/cli@latest generate --config scripts/auth-cli-config.ts --output src/lib/db/schema/auth.ts -y",
     "owner:provision": "tsx scripts/provision-owner.ts",
-    "icons": "tsx scripts/generate-icons.ts"
+    "icons": "tsx scripts/generate-icons.ts",
+    "seed": "tsx scripts/seed.ts",
+    "media:exercises": "tsx scripts/fetch-exercise-media.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.25",

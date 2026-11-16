@@ -19,7 +19,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur pb-safe px-safe"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-safe pb-safe backdrop-blur"
     >
       <ul className="mx-auto flex h-tabbar max-w-lg items-stretch">
         {TABS.map(({ href, label, icon: Icon }) => {
