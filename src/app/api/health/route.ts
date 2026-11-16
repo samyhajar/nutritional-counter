@@ -1,7 +1,5 @@
-import { sql } from "drizzle-orm";
+import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
-
-import { getDb } from "@/lib/db/client";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +14,11 @@ export async function GET() {
   const missing = REQUIRED.filter((name) => !process.env[name]);
   let database: "ok" | "error" | "skipped" = "skipped";
   let databaseError: string | undefined;
-  if (!missing.includes("DATABASE_URL")) {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (databaseUrl) {
     try {
-      await getDb().execute(sql`select 1`);
+      // Probe the database directly so this check does not depend on the auth variables.
+      await neon(databaseUrl)`select 1`;
       database = "ok";
     } catch (error) {
       database = "error";
