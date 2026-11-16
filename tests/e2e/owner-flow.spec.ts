@@ -47,7 +47,7 @@ test.describe("owner flow", () => {
     await page.getByRole("button", { name: "Save targets and start" }).click();
     await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole("heading", { name: /Test Owner/ })).toBeVisible();
-    await expect(page.getByText("130 g")).toBeVisible();
+    await expect(page.getByText("of 130 g")).toBeVisible();
   });
 
   test("settings creates a new goal version and sign out works", async ({ page }) => {
@@ -65,7 +65,7 @@ test.describe("owner flow", () => {
     await expect(page.getByText(/P 140/).first()).toBeVisible();
 
     await page.goto("/today");
-    await expect(page.getByText("140 g")).toBeVisible();
+    await expect(page.getByText("of 140 g")).toBeVisible();
 
     await page.goto("/settings");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();

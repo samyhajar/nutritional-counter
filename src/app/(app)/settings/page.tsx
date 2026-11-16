@@ -82,9 +82,9 @@ export default async function SettingsPage() {
       <Card>
         <CardTitle>About</CardTitle>
         <CardHint className="mt-1">
-          Timezone {timezone}. Food data: USDA FoodData Central (public domain) and Open Food Facts (ODbL). Exercise data:
-          free-exercise-db (public domain) and wger contributors (CC-BY-SA). This app tracks and educates; it is not a
-          medical device.
+          Timezone {timezone}. Generic foods: Swiss Food Composition Database V 7.1, Federal Food Safety and Veterinary
+          Office FSVO (naehrwertdaten.ch). Branded products: Open Food Facts (ODbL). Exercise images and instructions:
+          free-exercise-db (public domain). This app tracks and educates; it is not a medical device.
         </CardHint>
       </Card>
     </Screen>

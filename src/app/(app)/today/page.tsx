@@ -8,7 +8,11 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { InstallHint } from "@/components/pwa/install-hint";
-import { getGoalFor, getProfile } from "@/features/profile/server/queries";
+import { MacroSummary } from "@/features/nutrition/components/macro-summary";
+import { defaultSlotFor } from "@/features/nutrition/domain/entry";
+import { logSavedMealAction } from "@/features/nutrition/server/actions";
+import { getDay, listSavedMeals } from "@/features/nutrition/server/queries";
+import { getProfile } from "@/features/profile/server/queries";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { weekBounds } from "@/features/training/domain/schedule";
 import { startWorkoutAction } from "@/features/training/server/actions";
@@ -34,11 +38,13 @@ export default async function TodayPage() {
   const today = todayLocal(timezone);
   const { start, end } = weekBounds(today);
   await ensurePlanned(session.userId, start, 14);
-  const [goal, week, active] = await Promise.all([
-    getGoalFor(session.userId, today),
+  const [day, week, active, meals] = await Promise.all([
+    getDay(session.userId, today),
     getPlannedRange(session.userId, start, addLocalDays(end, 7)),
     getActiveSession(session.userId),
+    listSavedMeals(session.userId),
   ]);
+  const slotNow = defaultSlotFor(now.getHours());
   const todays = week.find((p) => p.plannedDate === today && p.status !== "skipped");
   const next = week.find((p) => p.plannedDate > today && p.status !== "skipped" && p.status !== "completed");
   const template = todays ? await getTemplateByCode(todays.template.code) : null;
@@ -120,20 +126,34 @@ export default async function TodayPage() {
       {/* Nutrition */}
       <Card>
         <div className="flex items-baseline justify-between">
-          <CardTitle>Nutrition targets</CardTitle>
-          <Link href="/settings" className="text-[13px] text-accent">Edit</Link>
+          <CardTitle>Nutrition</CardTitle>
+          <Link href={`/food?date=${today}`} className="text-[13px] text-accent">Diary</Link>
         </div>
-        {goal ? (
-          <dl className="mt-3 grid grid-cols-2 gap-3 tabular">
-            <Metric label="Protein" value={`${Number(goal.proteinG)} g`} primary />
-            <Metric label="Energy" value={`${goal.kcal} kcal`} />
-            <Metric label="Carbs" value={`${Number(goal.carbsG)} g`} />
-            <Metric label="Fat" value={`${Number(goal.fatG)} g`} />
-          </dl>
-        ) : (
-          <CardHint className="mt-1">No targets yet.</CardHint>
-        )}
-        <CardHint className="mt-3">Food logging and remaining-macro tracking are being built next.</CardHint>
+        <div className="mt-3">
+          <MacroSummary protein={day.protein} kcal={day.kcal} carbs={day.carbs} fat={day.fat} incomplete={day.totals.incomplete} />
+        </div>
+        <CardHint className="mt-3">
+          {day.entries.length === 0
+            ? "Nothing logged yet today."
+            : day.protein && day.protein.remaining > 0
+              ? `${Math.round(day.protein.remaining)} g protein to go.`
+              : "Protein target reached."}
+        </CardHint>
+        <div className="mt-3 flex gap-2">
+          <Link href={`/food/add?date=${today}&slot=${slotNow}`} className="flex-1">
+            <Button size="md" full>Log food</Button>
+          </Link>
+          {meals[0] ? (
+            <form action={logSavedMealAction} className="flex-1">
+              <input type="hidden" name="mealId" value={meals[0].id} />
+              <input type="hidden" name="date" value={today} />
+              <input type="hidden" name="slot" value={meals[0].defaultSlot ?? "snack"} />
+              <Button type="submit" variant="secondary" full className="truncate">
+                {meals[0].name}
+              </Button>
+            </form>
+          ) : null}
+        </div>
       </Card>
     </Screen>
   );
@@ -141,13 +161,4 @@ export default async function TodayPage() {
 
 function shortName(name: string): string {
   return name.replace("Lower", "Low").replace("Upper", "Up");
-}
-
-function Metric({ label, value, primary = false }: { label: string; value: string; primary?: boolean }) {
-  return (
-    <div className={cn("rounded-control p-3", primary ? "bg-accent-soft" : "bg-surface-raised")}>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-fg-muted">{label}</dt>
-      <dd className={cn("font-semibold text-fg", primary ? "text-2xl" : "text-xl")}>{value}</dd>
-    </div>
-  );
 }

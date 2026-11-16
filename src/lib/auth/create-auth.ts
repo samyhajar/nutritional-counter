@@ -53,7 +53,7 @@ export function createAuth({ db, baseURL, secret, allowSignUp = false }: CreateA
       window: 10,
       max: 60,
       customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-in/email": { window: 60, max: 10 },
         "/sign-in/passkey": { window: 60, max: 10 },
         "/passkey/add-passkey": { window: 60, max: 5 },
       },

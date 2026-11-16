@@ -21,7 +21,9 @@
     "owner:provision": "tsx scripts/provision-owner.ts",
     "icons": "tsx scripts/generate-icons.ts",
     "seed": "tsx scripts/seed.ts",
-    "media:exercises": "tsx scripts/fetch-exercise-media.ts"
+    "media:exercises": "tsx scripts/fetch-exercise-media.ts",
+    "food:import": "tsx scripts/import-swiss-fcdb.ts",
+    "food:seed": "tsx scripts/seed-food.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.25",
@@ -63,7 +65,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "xlsx": "0.18.5"
   },
   "packageManager": "pnpm@11.10.0",
   "engines": {

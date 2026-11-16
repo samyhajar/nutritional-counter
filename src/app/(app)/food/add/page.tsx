@@ -1,0 +1,171 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Barcode, Search, Star } from "lucide-react";
+
+import { Screen } from "@/components/layout/screen";
+import { Button } from "@/components/ui/button";
+import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
+import { SLOT_LABELS, type MealSlot } from "@/features/nutrition/domain/entry";
+import { num } from "@/features/nutrition/domain/nutrients";
+import { importOffProductAction, searchOffProducts, toggleFavoriteAction, useOffCandidateAction } from "@/features/nutrition/server/actions";
+import { findByBarcode, listFavoriteFoods, listRecentFoods, searchCatalog } from "@/features/nutrition/server/queries";
+import { getProfile } from "@/features/profile/server/queries";
+import { requireOwnerPage } from "@/lib/auth/server";
+import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
+import type { FoodItem } from "@/lib/db/schema";
+
+export const metadata: Metadata = { title: "Add food" };
+
+export default async function AddFoodPage({ searchParams }: PageProps<"/food/add">) {
+  const session = await requireOwnerPage();
+  const profile = await getProfile(session.userId);
+  const sp = await searchParams;
+  const date = typeof sp.date === "string" && isLocalDate(sp.date) ? sp.date : todayLocal(profile?.timezone ?? "Europe/Vienna");
+  const slot = (["breakfast", "lunch", "dinner", "snack"].includes(String(sp.slot)) ? String(sp.slot) : "snack") as MealSlot;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const useOff = sp.off === "1";
+  const error = typeof sp.error === "string" ? sp.error : null;
+
+  const barcodeQuery = /^\d{8,14}$/.test(q) ? q : null;
+  const [local, recent, favorites, off, cachedBarcode] = await Promise.all([
+    q ? searchCatalog(q, 30) : Promise.resolve([]),
+    q ? Promise.resolve([]) : listRecentFoods(12),
+    q ? Promise.resolve([]) : listFavoriteFoods(30),
+    q && useOff ? searchOffProducts(q) : Promise.resolve(null),
+    barcodeQuery ? findByBarcode(barcodeQuery) : Promise.resolve(null),
+  ]);
+  const back = `/food/add?date=${date}&slot=${slot}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+
+  return (
+    <Screen title="Add food" subtitle={`${SLOT_LABELS[slot]} · ${date}`}>
+      <form method="get" action="/food/add" className="flex gap-2">
+        <input type="hidden" name="date" value={date} />
+        <input type="hidden" name="slot" value={slot} />
+        <Input name="q" defaultValue={q} placeholder="Search foods (English or German) or type a barcode" autoFocus={!q} enterKeyHint="search" aria-label="Search foods" />
+        <Button type="submit" variant="secondary" aria-label="Search">
+          <Search className="size-5" aria-hidden />
+        </Button>
+      </form>
+
+      {error ? <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-[13px] text-danger">{error}</p> : null}
+
+      {barcodeQuery ? (
+        <Card>
+          <CardTitle className="flex items-center gap-2"><Barcode className="size-4" aria-hidden /> Barcode {barcodeQuery}</CardTitle>
+          {cachedBarcode ? (
+            <FoodRow food={cachedBarcode} date={date} slot={slot} back={back} />
+          ) : (
+            <form action={importOffProductAction} className="mt-2">
+              <input type="hidden" name="barcode" value={barcodeQuery} />
+              <input type="hidden" name="date" value={date} />
+              <input type="hidden" name="slot" value={slot} />
+              <Button type="submit" variant="secondary" full>Look up on Open Food Facts</Button>
+            </form>
+          )}
+        </Card>
+      ) : null}
+
+      {q ? (
+        <>
+          <Card className="p-0">
+            <div className="px-4 pt-3 pb-1"><CardTitle>Generic foods</CardTitle></div>
+            {local.length ? (
+              <ul className="divide-y divide-border">
+                {local.map((f) => (
+                  <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">No match in the Swiss database. Try a simpler word, e.g. “chicken” or “Reis”.</p>
+            )}
+          </Card>
+
+          <Card className="p-0">
+            <div className="px-4 pt-3 pb-1">
+              <CardTitle>Branded products</CardTitle>
+              <CardHint>Open Food Facts, Austria first. Not searched automatically to respect their rate limits.</CardHint>
+            </div>
+            {!useOff ? (
+              <div className="px-4 pb-3">
+                <Link href={`/food/add?date=${date}&slot=${slot}&q=${encodeURIComponent(q)}&off=1`} className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-border text-[15px] font-semibold">
+                  Search Open Food Facts for “{q}”
+                </Link>
+              </div>
+            ) : off?.error ? (
+              <p className="px-4 pb-3 text-[13px] text-danger">{off.error}</p>
+            ) : off && off.results.length ? (
+              <ul className="divide-y divide-border">
+                {off.results.map((c) => (
+                  <li key={c.sourceId}>
+                    <form action={useOffCandidateAction} className="flex items-center gap-3 px-4 py-2.5">
+                      <input type="hidden" name="candidate" value={JSON.stringify(c)} />
+                      <input type="hidden" name="date" value={date} />
+                      <input type="hidden" name="slot" value={slot} />
+                      <button type="submit" className="min-w-0 flex-1 text-left">
+                        <p className="truncate text-[14px]">{c.name}</p>
+                        <p className="truncate text-[12px] text-fg-muted">{[c.brand, (c.rawPayload as { quantity?: string })?.quantity].filter(Boolean).join(" · ")}</p>
+                      </button>
+                      <Per100 kcal={c.per100.kcal} protein={c.per100.proteinG} basis={c.basis} />
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">Nothing found on Open Food Facts.</p>
+            )}
+          </Card>
+        </>
+      ) : (
+        <>
+          {favorites.length ? (
+            <Card className="p-0">
+              <div className="px-4 pt-3 pb-1"><CardTitle>Favorites</CardTitle></div>
+              <ul className="divide-y divide-border">{favorites.map((f) => <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>)}</ul>
+            </Card>
+          ) : null}
+          <Card className="p-0">
+            <div className="px-4 pt-3 pb-1"><CardTitle>Recent</CardTitle></div>
+            {recent.length ? (
+              <ul className="divide-y divide-border">{recent.map((f) => <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>)}</ul>
+            ) : (
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">Foods you log will show up here for one-tap re-use.</p>
+            )}
+          </Card>
+        </>
+      )}
+
+      <Link href={`/food/custom/new?date=${date}&slot=${slot}`} className="text-center text-[14px] text-accent">
+        Enter a food from its label
+      </Link>
+    </Screen>
+  );
+}
+
+function FoodRow({ food, date, slot, back }: { food: FoodItem; date: string; slot: MealSlot; back: string }) {
+  return (
+    <div className="flex items-center gap-2 px-4 py-2.5">
+      <Link href={`/food/add/${food.id}?date=${date}&slot=${slot}`} className="min-w-0 flex-1">
+        <p className="truncate text-[14px]">{food.name}{food.brand ? <span className="text-fg-muted"> · {food.brand}</span> : null}</p>
+        <p className="truncate text-[12px] text-fg-muted">{food.nameDe ?? food.category ?? ""}</p>
+      </Link>
+      <Per100 kcal={num(food.kcal)} protein={num(food.proteinG)} basis={food.basis} />
+      <form action={toggleFavoriteAction}>
+        <input type="hidden" name="foodItemId" value={food.id} />
+        <input type="hidden" name="back" value={back} />
+        <button type="submit" aria-label={food.isFavorite ? "Remove from favorites" : "Add to favorites"} className="flex size-10 items-center justify-center rounded-full">
+          <Star className={food.isFavorite ? "size-5 fill-gold text-gold" : "size-5 text-fg-muted/60"} aria-hidden />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Per100({ kcal, protein, basis }: { kcal: number | null; protein: number | null; basis: string }) {
+  return (
+    <div className="shrink-0 text-right text-[12px] text-fg-muted tabular">
+      <p className="text-[13px] font-medium text-fg">{kcal === null ? "–" : Math.round(kcal)} kcal</p>
+      <p>{protein === null ? "–" : Math.round(protein)} g P / 100 {basis === "per_100ml" ? "ml" : "g"}</p>
+    </div>
+  );
+}

@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 2 + 3 — Food diary and training (2026-11-16/17)
+
+Training (deployed):
+- Schema and migration `0001`: exercise library, templates, weekly rules, planned workouts, sessions, exercises, sets.
+- Owner's split: Monday Lower A, Tuesday Upper A, Wednesday rest, Thursday Lower B, Friday Upper B; first week seeded from Tue 17 Nov 2026; two working sets per exercise until 30 Nov.
+- 25 exercises from free-exercise-db (public domain) with German names, cues, substitutions and two image frames each.
+- Screens: Train overview with week view and adherence, planned workout (move / skip / short version), active session with per-set idempotent saves, suggestions with explanations, rest timer with chime and wake lock, template editor, exercise detail with history and increment settings, session history, log a past session. Today shows the day's workout and a week strip.
+
+Food:
+- Schema and migration `0002`: food catalog with provenance, servings, diary entries with nutrient snapshots, saved meals.
+- Generic foods: Swiss Food Composition Database V 7.1 imported (1,216 foods, English + German names, raw/cooked variants). Branded: Open Food Facts search (Austria first) and barcode lookup, cached on use.
+- Seeded servings for staples, a labelled generic whey estimate, and four meal/shake templates.
+- Screens: diary by day with protein ring and macro bars (remaining / over), add food (search, favorites, recent, barcode, label entry), portion screen with live preview, entry edit/duplicate/delete, saved meals (log, save a slot as a meal). Today shows consumed vs. targets and a one-tap shake.
+- Tests: nutrient arithmetic (Scenario A), Playwright food flow (three eggs → four → delete, shake twice, raw vs cooked rice).
+
 ## Phase 1 — Secure working foundation (2026-11-16, in progress)
 
 Done in code:
