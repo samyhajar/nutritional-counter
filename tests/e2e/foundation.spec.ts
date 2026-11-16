@@ -48,7 +48,9 @@ test.describe("PWA", () => {
 
   test("login page declares apple web app metadata", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+    // Next 16 emits the standards-based tag, which iOS honours (17.4+).
+    await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Nutrition");
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
   });
