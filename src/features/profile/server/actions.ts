@@ -9,15 +9,8 @@ import { todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import { bodyMeasurement, goalVersion, profile } from "@/lib/db/schema";
 
+import type { ActionState } from "../action-state";
 import { firstIssueMap, goalInputSchema, profileInputSchema } from "../validation";
-
-export interface ActionState {
-  ok: boolean;
-  errors?: Record<string, string>;
-  message?: string;
-}
-
-export const initialActionState: ActionState = { ok: false };
 
 export async function saveProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireOwner();

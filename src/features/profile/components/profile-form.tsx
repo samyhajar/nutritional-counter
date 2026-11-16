@@ -4,7 +4,8 @@ import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { initialActionState, saveProfileAction } from "@/features/profile/server/actions";
+import { initialActionState } from "@/features/profile/action-state";
+import { saveProfileAction } from "@/features/profile/server/actions";
 
 export interface ProfileFormValues {
   displayName?: string | null;

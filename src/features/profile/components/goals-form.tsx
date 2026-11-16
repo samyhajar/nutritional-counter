@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { initialActionState, saveGoalsAction } from "@/features/profile/server/actions";
+import { initialActionState } from "@/features/profile/action-state";
+import { saveGoalsAction } from "@/features/profile/server/actions";
 
 export interface GoalsFormDefaults {
   kcal: number;

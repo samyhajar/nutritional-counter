@@ -5,7 +5,7 @@
 | Service | Purpose | Plan | Owner action |
 |---|---|---|---|
 | Vercel | Hosting, previews, cron | Hobby (personal use) | Create project, link the Git repository, set environment variables |
-| Neon | Postgres | Free | Create project; create branches `main` (production) and `dev`; copy the pooled connection string per branch |
+| Neon | Postgres | Free | Project `nutrition-counter` (`falling-river-95717061`, aws-eu-central-1), default branch `production`. The repo is linked via `.neon` (git-ignored) and `neon.ts`; `neon env pull` writes the branch's connection strings into `.env.local` |
 | USDA FoodData Central | Food search | Free API key | Sign up at fdc.nal.usda.gov/api-key-signup |
 | Open Food Facts | Barcode lookup | None | Provide a contact string for the User-Agent header |
 
@@ -13,7 +13,18 @@ Never paste secrets into chat, issues or commits. Set them in Vercel (Production
 
 ## Environment variables
 
-See `.env.example`. `DATABASE_URL` for local development points at the Neon `dev` branch, never at production.
+See `.env.example`. The Neon CLI manages the database variables:
+
+```
+neon login                      # once per machine (browser sign-in)
+neon link --project-id falling-river-95717061 -y   # links this folder, pulls env for `production`
+neon checkout dev --create      # optional: work on a dev branch; rewrites DATABASE_URL* in .env.local
+neon env pull                   # refresh the linked branch's variables
+```
+
+`DATABASE_URL` (pooled) is what the app uses; `DATABASE_URL_UNPOOLED` is for migrations and dumps. Add `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and `BETTER_AUTH_URL` yourself; the CLI never touches non-Neon keys.
+
+Neon agent tooling: `neon init` installed the `neon-postgres@neon` Claude Code plugin at user level (`~/.claude/plugins`), which bundles the Neon skills and the Neon MCP server (`https://mcp.neon.tech/mcp`). Nothing Neon-specific is committed to the repo apart from `neon.ts`.
 
 ## Owner provisioning (one time)
 
@@ -23,14 +34,16 @@ pnpm owner:provision
 
 Prompts for email and password on the terminal, creates the single user, prints the user id. Put that id into `OWNER_USER_ID` in Vercel and `.env.local`. Then sign in from the iPhone and enrol a passkey under Settings → Security.
 
+Automation only: `OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… pnpm owner:provision` creates the user without prompts; the verification flow uses this with a throwaway account and removes it afterwards with `pnpm tsx scripts/remove-user.ts --email … --yes`.
+
 ## Migrations
 
 ```
 pnpm db:generate   # drizzle-kit generate, creates SQL in drizzle/
-pnpm db:migrate    # applies pending migrations to DATABASE_URL
+pnpm db:migrate    # applies pending migrations over DATABASE_URL_UNPOOLED
 ```
 
-Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to the `dev` branch first, then to production from a developer machine.
+Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migration `0000` was applied to `production` on 2026-11-16.
 
 ## Backups and restore
 

@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
+  // Neon scales to zero after 5 minutes idle; the first query after that can take seconds.
+  expect: { timeout: 20_000 },
   use: {
     baseURL,
     trace: "on-first-retry",

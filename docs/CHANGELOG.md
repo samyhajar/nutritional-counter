@@ -11,9 +11,14 @@ Done in code:
 - Scripts: `owner:provision`, `auth:schema`, `icons`, `db:generate`, `db:migrate`. CI workflow (typecheck, lint, unit tests, build).
 - Tests: Vienna date boundaries across both 2026/2027 DST switches, goal estimation, Playwright smoke (auth guard, manifest).
 
+Neon wiring (2026-11-16, later the same day):
+- Repo linked to Neon project `nutrition-counter` (`falling-river-95717061`, eu-central-1) via the Neon CLI; `neon.ts` policy committed; migration `0000` applied to `production`; migrations now run over `DATABASE_URL_UNPOOLED`.
+- Verified end to end against the real database with a throwaway account (removed afterwards): login → onboarding → estimated targets → Today → new goal version in Settings → sign out. Playwright `owner-flow.spec.ts` encodes this and runs whenever `E2E_OWNER_EMAIL`/`E2E_OWNER_PASSWORD` are supplied.
+- Fixed: server-actions module exported a non-async value, which crashed form submissions at runtime.
+
 Owner steps remaining for the Phase 1 gate (see docs/OPERATIONS.md):
-1. Create the Neon project (dev + main branches) and the Vercel project linked to this repository.
-2. Set env vars (see `.env.example`), run `pnpm db:migrate` against dev then production, run `pnpm owner:provision`, set `OWNER_USER_ID`.
+1. In Vercel: confirm the Neon integration (sets `DATABASE_URL*`), add `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the deployment URL) and, after provisioning, `OWNER_USER_ID`.
+2. Run `pnpm owner:provision` locally (interactive) against production, then set `OWNER_USER_ID` in Vercel and `.env.local`.
 3. Deploy, sign in on the iPhone, add the app to the Home Screen, enrol a passkey, confirm standalone launch.
 
 ## Phase 0 — Discovery (2026-11-16)

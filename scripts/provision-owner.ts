@@ -4,9 +4,13 @@
  *   pnpm owner:provision
  *
  * Reads DATABASE_URL, BETTER_AUTH_URL and BETTER_AUTH_SECRET from .env.local,
- * prompts for the owner's email, name and password on the terminal (nothing is
- * read from files or arguments), creates the single user and prints its id so
- * it can be placed into OWNER_USER_ID. Refuses to run if a user already exists.
+ * prompts for the owner's email, name and password on the terminal, creates the
+ * single user and prints its id so it can be placed into OWNER_USER_ID.
+ * Refuses to run if a user already exists (override with --force).
+ *
+ * Non-interactive mode (CI / automated verification only): set
+ * OWNER_EMAIL, OWNER_NAME and OWNER_PASSWORD in the environment of this one
+ * command. Never put a real password in a file.
  */
 import { config as loadEnv } from "dotenv";
 import { createInterface } from "node:readline/promises";
@@ -30,16 +34,10 @@ async function main() {
     process.exit(1);
   }
 
-  const rl = createInterface({ input: stdin, output: stdout });
-  const email = (await rl.question("Owner email: ")).trim();
-  const name = (await rl.question("Display name: ")).trim() || "Owner";
-  const password = await askHidden(rl, "Password (min 12 chars): ");
-  const confirm = await askHidden(rl, "Confirm password: ");
-  rl.close();
+  const { email, name, password } = await collectCredentials();
 
   if (!email.includes("@")) throw new Error("Invalid email");
   if (password.length < 12) throw new Error("Password must be at least 12 characters");
-  if (password !== confirm) throw new Error("Passwords do not match");
 
   const auth = createAuth({
     db,
@@ -53,6 +51,25 @@ async function main() {
   console.log("\nOwner created.");
   console.log(`OWNER_USER_ID=${userId}`);
   console.log("Add this to .env.local and to the Vercel project environment, then sign in and enrol a passkey.");
+}
+
+async function collectCredentials(): Promise<{ email: string; name: string; password: string }> {
+  const envEmail = process.env.OWNER_EMAIL;
+  const envPassword = process.env.OWNER_PASSWORD;
+  if (envEmail && envPassword) {
+    return { email: envEmail.trim(), name: (process.env.OWNER_NAME ?? "Owner").trim(), password: envPassword };
+  }
+  if (!stdin.isTTY) {
+    throw new Error("No terminal available. Run interactively, or set OWNER_EMAIL, OWNER_NAME and OWNER_PASSWORD for this command only.");
+  }
+  const rl = createInterface({ input: stdin, output: stdout });
+  const email = (await rl.question("Owner email: ")).trim();
+  const name = (await rl.question("Display name: ")).trim() || "Owner";
+  const password = await askHidden(rl, "Password (min 12 chars): ");
+  const confirm = await askHidden(rl, "Confirm password: ");
+  rl.close();
+  if (password !== confirm) throw new Error("Passwords do not match");
+  return { email, name, password };
 }
 
 async function askHidden(rl: ReturnType<typeof createInterface>, prompt: string): Promise<string> {
