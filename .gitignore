@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local backups and test output
+/backups
+/playwright-report
+/test-results
+/.playwright
