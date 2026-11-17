@@ -6,11 +6,11 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
-import { adherence, weekBounds } from "@/features/training/domain/schedule";
+import { adherence, WEEKDAY_NAMES, weekBounds } from "@/features/training/domain/schedule";
 import { startWorkoutAction } from "@/features/training/server/actions";
-import { ensurePlanned, getActiveSession, getPlannedRange, listSessions, listTemplates } from "@/features/training/server/queries";
+import { ensurePlanned, getActiveSession, getPlannedRange, listActiveRules, listSessions, listTemplates } from "@/features/training/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays, todayLocal } from "@/lib/dates/local-date";
 import { cn } from "@/lib/utils/cn";
 
@@ -19,18 +19,23 @@ export const metadata: Metadata = { title: "Train" };
 const STATUS_LABEL: Record<string, string> = { planned: "Planned", moved: "Moved", completed: "Done", skipped: "Skipped" };
 
 export default async function TrainPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const profile = await getProfile(session.userId);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
   const { start } = weekBounds(today);
   const end = addLocalDays(start, 13);
   await ensurePlanned(session.userId, start, 14);
-  const [planned, active, templates, recent] = await Promise.all([
+  const [planned, active, templates, recent, rules] = await Promise.all([
     getPlannedRange(session.userId, start, end),
     getActiveSession(session.userId),
-    listTemplates(),
+    listTemplates(session.userId),
     listSessions(session.userId, 5),
+    listActiveRules(session.userId, today),
   ]);
+  const weekSummary = WEEKDAY_NAMES.map((name, i) => {
+    const t = rules.filter((r) => r.weekday === i + 1).map((r) => templates.find((x) => x.id === r.templateId)?.name ?? "?");
+    return `${name.slice(0, 3)} ${t.length ? t.join("+") : "rest"}`;
+  }).join(" · ");
   const thisWeek = planned.filter((p) => p.plannedDate <= addLocalDays(start, 6));
   const nextWeek = planned.filter((p) => p.plannedDate > addLocalDays(start, 6));
   const week = adherence(thisWeek);
@@ -100,7 +105,10 @@ export default async function TrainPage() {
 
       <Card>
         <CardTitle>Plan</CardTitle>
-        <CardHint className="mt-1">Monday lower · Tuesday upper · Wednesday rest · Thursday lower · Friday upper. Tap a day to edit exercises, sets and reps.</CardHint>
+        <CardHint className="mt-1">
+          {rules.length ? weekSummary : "No training days set yet"}.{" "}
+          <Link href="/settings#schedule" className="text-accent underline">Change days</Link>. Tap a workout to edit exercises, sets and reps.
+        </CardHint>
         <ul className="mt-3 flex flex-col divide-y divide-border">
           {templates.map((t) => (
             <li key={t.id}>

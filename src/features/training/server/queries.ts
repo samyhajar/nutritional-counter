@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import {
   exercise,
+  exerciseSetting,
   plannedWorkout,
   profile,
   scheduleRule,
@@ -14,7 +15,9 @@ import {
   workoutSet,
   workoutTemplate,
   type Exercise,
+  type ExerciseSetting,
   type PlannedWorkout,
+  type ScheduleRule,
   type SessionExercise,
   type TemplateExercise,
   type WorkoutSession,
@@ -30,32 +33,79 @@ export interface TemplateWithExercises extends WorkoutTemplate {
   exercises: (TemplateExercise & { exercise: Exercise })[];
 }
 
-export async function listTemplates(): Promise<TemplateWithExercises[]> {
+/** The user's own templates with their exercises (library rows merged with the user's settings). */
+export async function listTemplates(userId: string): Promise<TemplateWithExercises[]> {
   const db = getDb();
-  const templates = await db.select().from(workoutTemplate).where(eq(workoutTemplate.isActive, true)).orderBy(asc(workoutTemplate.sort));
-  const rows = await db
-    .select({ te: templateExercise, ex: exercise })
-    .from(templateExercise)
-    .innerJoin(exercise, eq(exercise.id, templateExercise.exerciseId))
-    .orderBy(asc(templateExercise.templateId), asc(templateExercise.sort));
+  const templates = await db
+    .select()
+    .from(workoutTemplate)
+    .where(and(eq(workoutTemplate.userId, userId), eq(workoutTemplate.isActive, true)))
+    .orderBy(asc(workoutTemplate.sort));
+  if (templates.length === 0) return [];
+  const [rows, settings] = await Promise.all([
+    db
+      .select({ te: templateExercise, ex: exercise })
+      .from(templateExercise)
+      .innerJoin(exercise, eq(exercise.id, templateExercise.exerciseId))
+      .where(inArray(templateExercise.templateId, templates.map((t) => t.id)))
+      .orderBy(asc(templateExercise.templateId), asc(templateExercise.sort)),
+    getExerciseSettings(userId),
+  ]);
   return templates.map((t) => ({
     ...t,
-    exercises: rows.filter((r) => r.te.templateId === t.id).map((r) => ({ ...r.te, exercise: r.ex })),
+    exercises: rows.filter((r) => r.te.templateId === t.id).map((r) => ({ ...r.te, exercise: applySetting(r.ex, settings.get(r.ex.id)) })),
   }));
 }
 
-export async function getTemplateByCode(code: string): Promise<TemplateWithExercises | null> {
-  const all = await listTemplates();
+export async function getTemplateByCode(userId: string, code: string): Promise<TemplateWithExercises | null> {
+  const all = await listTemplates(userId);
   return all.find((t) => t.code === code) ?? null;
 }
 
-export async function listExercises(): Promise<Exercise[]> {
-  return getDb().select().from(exercise).where(eq(exercise.isArchived, false)).orderBy(asc(exercise.name));
+export async function getTemplateById(userId: string, id: string): Promise<TemplateWithExercises | null> {
+  const all = await listTemplates(userId);
+  return all.find((t) => t.id === id) ?? null;
 }
 
-export async function getExerciseBySlug(slug: string): Promise<Exercise | null> {
+/** Weekly rules in force on `date` for the user. */
+export async function listActiveRules(userId: string, date: LocalDate): Promise<ScheduleRule[]> {
+  return getDb()
+    .select()
+    .from(scheduleRule)
+    .where(and(eq(scheduleRule.userId, userId), lte(scheduleRule.effectiveFrom, date), or(isNull(scheduleRule.effectiveTo), gte(scheduleRule.effectiveTo, date))))
+    .orderBy(asc(scheduleRule.weekday));
+}
+
+export async function listExercises(userId?: string): Promise<Exercise[]> {
+  const rows = await getDb().select().from(exercise).where(eq(exercise.isArchived, false)).orderBy(asc(exercise.name));
+  if (!userId) return rows;
+  const settings = await getExerciseSettings(userId);
+  return rows.map((r) => applySetting(r, settings.get(r.id)));
+}
+
+export async function getExerciseBySlug(slug: string, userId?: string): Promise<Exercise | null> {
   const rows = await getDb().select().from(exercise).where(eq(exercise.slug, slug)).limit(1);
-  return rows[0] ?? null;
+  const ex = rows[0];
+  if (!ex || !userId) return ex ?? null;
+  const settings = await getExerciseSettings(userId);
+  return applySetting(ex, settings.get(ex.id));
+}
+
+/** The user's per-exercise overrides, keyed by exercise id. */
+export async function getExerciseSettings(userId: string): Promise<Map<string, ExerciseSetting>> {
+  const rows = await getDb().select().from(exerciseSetting).where(eq(exerciseSetting.userId, userId));
+  return new Map(rows.map((r) => [r.exerciseId, r]));
+}
+
+/** Library defaults overlaid with one user's settings. Shape stays `Exercise` so screens need no second type. */
+export function applySetting(ex: Exercise, setting: ExerciseSetting | undefined): Exercise {
+  if (!setting) return ex;
+  return {
+    ...ex,
+    incrementKg: setting.incrementKg ?? ex.incrementKg,
+    restSeconds: setting.restSeconds ?? ex.restSeconds,
+    note: setting.note ?? ex.note,
+  };
 }
 
 export interface PlannedWithTemplate extends PlannedWorkout {
@@ -156,13 +206,16 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
   const session = sessions[0];
   if (!session) return null;
 
-  const introPhase = await isIntroPhase(userId, session.localDate);
-  const rows = await db
-    .select({ se: sessionExercise, ex: exercise })
-    .from(sessionExercise)
-    .innerJoin(exercise, eq(exercise.id, sessionExercise.exerciseId))
-    .where(eq(sessionExercise.sessionId, sessionId))
-    .orderBy(asc(sessionExercise.sort));
+  const [introPhase, settings, rows] = await Promise.all([
+    isIntroPhase(userId, session.localDate),
+    getExerciseSettings(userId),
+    db
+      .select({ se: sessionExercise, ex: exercise })
+      .from(sessionExercise)
+      .innerJoin(exercise, eq(exercise.id, sessionExercise.exerciseId))
+      .where(eq(sessionExercise.sessionId, sessionId))
+      .orderBy(asc(sessionExercise.sort)),
+  ]);
   const sets = rows.length
     ? await db
         .select()
@@ -175,19 +228,20 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
 
   const exercises: SessionExerciseDetail[] = [];
   for (const r of rows) {
+    const ex = applySetting(r.ex, settings.get(r.ex.id));
     const last = await getLastPerformance(userId, r.se.exerciseId, session.id);
     const timed = r.se.timeMaxSeconds !== null && r.se.timeMaxSeconds > 0;
     const suggestion = suggestNext({
       mode: timed ? "time" : "reps",
       targetMin: timed ? (r.se.timeMinSeconds ?? 0) : r.se.repMin,
       targetMax: timed ? (r.se.timeMaxSeconds ?? 0) : r.se.repMax,
-      incrementKg: Number(r.ex.incrementKg),
+      incrementKg: Number(ex.incrementKg),
       prior: last,
       introPhase,
     });
     exercises.push({
       ...r.se,
-      exercise: r.ex,
+      exercise: ex,
       substitutedFor: subs.find((s) => s.id === r.se.substitutedForId) ?? null,
       sets: sets.filter((s) => s.sessionExerciseId === r.se.id),
       last,

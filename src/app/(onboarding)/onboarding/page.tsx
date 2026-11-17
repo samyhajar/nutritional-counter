@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 import { ProfileForm } from "@/features/profile/components/profile-form";
 import { getLatestWeight, getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Welcome" };
 
 export default async function OnboardingPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const [profile, weight] = await Promise.all([getProfile(session.userId), getLatestWeight(session.userId)]);
   const prefs = (profile?.preferences ?? {}) as { rateGoal?: string };
 

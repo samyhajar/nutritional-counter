@@ -8,13 +8,13 @@ import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { startWorkoutAction, updatePlannedWorkoutAction } from "@/features/training/server/actions";
 import { getPlannedById } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Planned workout" };
 
 export default async function PlannedWorkoutPage({ params }: PageProps<"/train/planned/[id]">) {
   const { id } = await params;
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const planned = await getPlannedById(session.userId, id);
   if (!planned) notFound();
 

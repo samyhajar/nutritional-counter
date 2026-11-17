@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireOwner } from "@/lib/auth/server";
+import { requireUser } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import { bodyMeasurement, goalVersion, profile } from "@/lib/db/schema";
@@ -13,7 +13,7 @@ import type { ActionState } from "../action-state";
 import { firstIssueMap, goalInputSchema, profileInputSchema } from "../validation";
 
 export async function saveProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const parsed = profileInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, errors: firstIssueMap(parsed.error) };
   const input = parsed.data;
@@ -62,7 +62,7 @@ export async function saveProfileAction(_prev: ActionState, formData: FormData):
 }
 
 export async function saveGoalsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const parsed = goalInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, errors: firstIssueMap(parsed.error) };
   const input = parsed.data;

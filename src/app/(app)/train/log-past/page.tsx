@@ -7,14 +7,14 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { startWorkoutAction } from "@/features/training/server/actions";
 import { listTemplates } from "@/features/training/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Log a past session" };
 
 export default async function LogPastPage() {
-  const session = await requireOwnerPage();
-  const [templates, profile] = await Promise.all([listTemplates(), getProfile(session.userId)]);
+  const session = await requireUserPage();
+  const [templates, profile] = await Promise.all([listTemplates(session.userId), getProfile(session.userId)]);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
 
   return (

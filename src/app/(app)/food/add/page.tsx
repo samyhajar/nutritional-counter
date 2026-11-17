@@ -9,16 +9,15 @@ import { Input } from "@/components/ui/field";
 import { SLOT_LABELS, type MealSlot } from "@/features/nutrition/domain/entry";
 import { num } from "@/features/nutrition/domain/nutrients";
 import { importOffProductAction, searchOffProducts, toggleFavoriteAction, useOffCandidateAction } from "@/features/nutrition/server/actions";
-import { findByBarcode, listFavoriteFoods, listRecentFoods, searchCatalog } from "@/features/nutrition/server/queries";
+import { findByBarcode, listFavoriteFoods, listRecentFoods, searchCatalog, type FoodListItem } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
-import type { FoodItem } from "@/lib/db/schema";
 
 export const metadata: Metadata = { title: "Add food" };
 
 export default async function AddFoodPage({ searchParams }: PageProps<"/food/add">) {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const profile = await getProfile(session.userId);
   const sp = await searchParams;
   const date = typeof sp.date === "string" && isLocalDate(sp.date) ? sp.date : todayLocal(profile?.timezone ?? "Europe/Vienna");
@@ -29,11 +28,11 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
 
   const barcodeQuery = /^\d{8,14}$/.test(q) ? q : null;
   const [local, recent, favorites, off, cachedBarcode] = await Promise.all([
-    q ? searchCatalog(q, 30) : Promise.resolve([]),
-    q ? Promise.resolve([]) : listRecentFoods(12),
-    q ? Promise.resolve([]) : listFavoriteFoods(30),
+    q ? searchCatalog(session.userId, q, 30) : Promise.resolve([]),
+    q ? Promise.resolve([]) : listRecentFoods(session.userId, 12),
+    q ? Promise.resolve([]) : listFavoriteFoods(session.userId, 30),
     q && useOff ? searchOffProducts(q) : Promise.resolve(null),
-    barcodeQuery ? findByBarcode(barcodeQuery) : Promise.resolve(null),
+    barcodeQuery ? findByBarcode(barcodeQuery, session.userId) : Promise.resolve(null),
   ]);
   const back = `/food/add?date=${date}&slot=${slot}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
@@ -142,7 +141,7 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
   );
 }
 
-function FoodRow({ food, date, slot, back }: { food: FoodItem; date: string; slot: MealSlot; back: string }) {
+function FoodRow({ food, date, slot, back }: { food: FoodListItem; date: string; slot: MealSlot; back: string }) {
   return (
     <div className="flex items-center gap-2 px-4 py-2.5">
       <Link href={`/food/add/${food.id}?date=${date}&slot=${slot}`} className="min-w-0 flex-1">

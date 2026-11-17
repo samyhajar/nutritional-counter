@@ -6,13 +6,13 @@ import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
 import { ageFromBirthDate, estimateGoals, type RateGoal } from "@/features/profile/domain/goal-estimate";
 import { getLatestWeight, getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Your targets" };
 
 export default async function OnboardingGoalsPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const [profile, weight] = await Promise.all([getProfile(session.userId), getLatestWeight(session.userId)]);
   if (!profile?.heightCm || !profile.birthDate || !profile.sexForFormula || !profile.activityLevel || !weight?.weightKg) {
     redirect("/onboarding");

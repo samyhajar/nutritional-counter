@@ -4,19 +4,19 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Coarse, optimistic routing guard: redirects based on the presence of the
  * session cookie only. It does NOT validate the session; every page, server
- * action and route handler performs its own check via requireOwner().
+ * action and route handler performs its own check via requireUser().
  */
 export function proxy(request: NextRequest) {
   const hasSessionCookie = Boolean(getSessionCookie(request, { cookiePrefix: "nc" }));
   const { pathname } = request.nextUrl;
-  const isLoginRoute = pathname === "/login";
+  const isPublicRoute = pathname === "/login" || pathname === "/register";
 
-  if (!hasSessionCookie && !isLoginRoute) {
+  if (!hasSessionCookie && !isPublicRoute) {
     const login = new URL("/login", request.url);
     if (pathname !== "/") login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);
   }
-  if (hasSessionCookie && isLoginRoute) {
+  if (hasSessionCookie && isPublicRoute) {
     return NextResponse.redirect(new URL("/today", request.url));
   }
 

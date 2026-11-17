@@ -6,7 +6,9 @@ import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
 import { ProfileForm } from "@/features/profile/components/profile-form";
 import { getGoalFor, getProfile, listGoalVersions } from "@/features/profile/server/queries";
-import { getAuth, requireOwnerPage } from "@/lib/auth/server";
+import { ScheduleForm } from "@/features/training/components/schedule-form";
+import { listActiveRules, listTemplates } from "@/features/training/server/queries";
+import { getAuth, requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 
 import { SecurityPanel, type PasskeyRow } from "./security-panel";
@@ -14,14 +16,16 @@ import { SecurityPanel, type PasskeyRow } from "./security-panel";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const profile = await getProfile(session.userId);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const today = todayLocal(timezone);
-  const [goal, history, passkeyList] = await Promise.all([
+  const [goal, history, passkeyList, templates, rules] = await Promise.all([
     getGoalFor(session.userId, today),
     listGoalVersions(session.userId, 5),
     getAuth().api.listPasskeys({ headers: await headers() }),
+    listTemplates(session.userId),
+    listActiveRules(session.userId, today),
   ]);
   const passkeys: PasskeyRow[] = passkeyList.map((p) => ({ id: p.id, name: p.name ?? null }));
   const prefs = (profile?.preferences ?? {}) as { rateGoal?: string };
@@ -75,6 +79,16 @@ export default async function SettingsPage() {
             ))}
           </ul>
         ) : null}
+      </Card>
+
+      <Card id="schedule">
+        <CardTitle>Training week</CardTitle>
+        <CardHint className="mt-1">
+          Which workout on which day. Changes apply from today; sessions you already moved or started stay as they are.
+        </CardHint>
+        <div className="mt-3">
+          <ScheduleForm templates={templates.map((t) => ({ id: t.id, name: t.name, code: t.code }))} rules={rules} />
+        </div>
       </Card>
 
       <SecurityPanel passkeys={passkeys} />

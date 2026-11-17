@@ -1,11 +1,13 @@
 /**
- * One-time owner provisioning.
+ * Creates an account from the terminal (the owner's first account, or any
+ * account when registration is closed). Regular users register in the app
+ * with the invite code instead.
  *
  *   pnpm owner:provision
  *
  * Reads DATABASE_URL, BETTER_AUTH_URL and BETTER_AUTH_SECRET from .env.local,
- * prompts for the owner's email, name and password on the terminal, creates the
- * single user and prints its id so it can be placed into OWNER_USER_ID.
+ * prompts for email, name and password on the terminal, creates the user,
+ * seeds their training program and prints the user id.
  * Refuses to run if a user already exists (override with --force).
  *
  * Non-interactive mode (CI / automated verification only): set
@@ -20,11 +22,13 @@ loadEnv({ path: ".env.local" });
 loadEnv();
 
 async function main() {
-  const [{ createAuth }, { getDb }, schema, { count }] = await Promise.all([
+  const [{ createAuth }, { getDb }, schema, { count }, { seedUserProgram }, { todayLocal }] = await Promise.all([
     import("../src/lib/auth/create-auth"),
     import("../src/lib/db/client"),
     import("../src/lib/db/schema"),
     import("drizzle-orm"),
+    import("../src/features/training/server/seed-user"),
+    import("../src/lib/dates/local-date"),
   ]);
 
   const db = getDb();
@@ -48,9 +52,15 @@ async function main() {
 
   const result = await auth.api.signUpEmail({ body: { email, name, password } });
   const userId = result.user.id;
-  console.log("\nOwner created.");
-  console.log(`OWNER_USER_ID=${userId}`);
-  console.log("Add this to .env.local and to the Vercel project environment, then sign in and enrol a passkey.");
+  console.log("\nAccount created.");
+  console.log(`USER_ID=${userId}`);
+  try {
+    const seeded = await seedUserProgram(db, userId, { today: todayLocal("Europe/Vienna") });
+    console.log(`Training program seeded: ${seeded.templates} templates, ${seeded.rules} weekly rules.`);
+  } catch (error) {
+    console.warn(`Training program not seeded (${error instanceof Error ? error.message : error}). Run pnpm seed, then sign in once.`);
+  }
+  console.log("Sign in with the email and password, complete onboarding, then enrol a passkey under Settings.");
 }
 
 async function collectCredentials(): Promise<{ email: string; name: string; password: string }> {

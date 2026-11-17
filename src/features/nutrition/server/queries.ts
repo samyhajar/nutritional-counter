@@ -4,7 +4,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm
 
 import { getGoalFor } from "@/features/profile/server/queries";
 import { getDb } from "@/lib/db/client";
-import { foodEntry, foodItem, foodServing, savedMeal, savedMealItem, type FoodEntry, type FoodItem, type FoodServing, type GoalVersion, type SavedMeal, type SavedMealItem } from "@/lib/db/schema";
+import { foodEntry, foodItem, foodItemStat, foodServing, savedMeal, savedMealItem, type FoodEntry, type FoodItem, type FoodServing, type GoalVersion, type SavedMeal, type SavedMealItem } from "@/lib/db/schema";
 import type { LocalDate } from "@/lib/dates/local-date";
 
 import { buildSnapshot, type MealSlot } from "../domain/entry";
@@ -15,9 +15,21 @@ export interface FoodWithServings extends FoodItem {
   servings: FoodServing[];
 }
 
-export async function getFood(id: string): Promise<FoodWithServings | null> {
+/** A catalog row plus the viewing user's favorite flag. */
+export type FoodListItem = FoodItem & { isFavorite: boolean };
+
+/** Shared catalog rows plus the user's own custom foods; never another account's. */
+function visibleTo(userId: string) {
+  return or(isNull(foodItem.ownerId), eq(foodItem.ownerId, userId));
+}
+
+function statJoin(userId: string) {
+  return and(eq(foodItemStat.foodItemId, foodItem.id), eq(foodItemStat.userId, userId));
+}
+
+export async function getFood(id: string, userId: string): Promise<FoodWithServings | null> {
   const db = getDb();
-  const rows = await db.select().from(foodItem).where(eq(foodItem.id, id)).limit(1);
+  const rows = await db.select().from(foodItem).where(and(eq(foodItem.id, id), visibleTo(userId))).limit(1);
   const item = rows[0];
   if (!item) return null;
   const servings = await db.select().from(foodServing).where(eq(foodServing.foodItemId, id)).orderBy(desc(foodServing.isDefault), asc(foodServing.sort));
@@ -25,7 +37,7 @@ export async function getFood(id: string): Promise<FoodWithServings | null> {
 }
 
 /** Local catalog search: every query word (or a synonym of it) must appear in name, German name, synonyms or brand. */
-export async function searchCatalog(query: string, limit = 30): Promise<FoodItem[]> {
+export async function searchCatalog(userId: string, query: string, limit = 30): Promise<FoodListItem[]> {
   const groups = expandQuery(query);
   if (groups.length === 0) return [];
   const db = getDb();
@@ -33,30 +45,52 @@ export async function searchCatalog(query: string, limit = 30): Promise<FoodItem
   const clean = (w: string) => w.replace(/[%_]/g, "");
   const conditions = groups.map((alts) => or(...alts.map((w) => ilike(haystack, `%${clean(w)}%`)))!);
   const first = clean(groups[0]![0]!);
-  return db
-    .select()
+  const rows = await db
+    .select({ item: foodItem, isFavorite: foodItemStat.isFavorite })
     .from(foodItem)
-    .where(and(eq(foodItem.isArchived, false), ...conditions))
+    .leftJoin(foodItemStat, statJoin(userId))
+    .where(and(eq(foodItem.isArchived, false), visibleTo(userId), ...conditions))
     .orderBy(
-      // Names that start with the query first, then frequently used foods, then shorter names.
+      // Names that start with the query first, then foods this user logs often, then shorter names.
       sql`CASE WHEN ${foodItem.name} ILIKE ${`${first}%`} OR ${foodItem.nameDe} ILIKE ${`${first}%`} THEN 0 ELSE 1 END`,
-      desc(foodItem.useCount),
+      desc(sql`coalesce(${foodItemStat.useCount}, 0)`),
       sql`length(${foodItem.name})`,
     )
     .limit(limit);
+  return rows.map((r) => ({ ...r.item, isFavorite: r.isFavorite ?? false }));
 }
 
-export async function listRecentFoods(limit = 12): Promise<FoodItem[]> {
-  return getDb().select().from(foodItem).where(and(eq(foodItem.isArchived, false), sql`${foodItem.lastUsedAt} IS NOT NULL`)).orderBy(desc(foodItem.lastUsedAt)).limit(limit);
+export async function listRecentFoods(userId: string, limit = 12): Promise<FoodListItem[]> {
+  const rows = await getDb()
+    .select({ item: foodItem, isFavorite: foodItemStat.isFavorite })
+    .from(foodItem)
+    .innerJoin(foodItemStat, statJoin(userId))
+    .where(and(eq(foodItem.isArchived, false), visibleTo(userId), sql`${foodItemStat.lastUsedAt} IS NOT NULL`))
+    .orderBy(desc(foodItemStat.lastUsedAt))
+    .limit(limit);
+  return rows.map((r) => ({ ...r.item, isFavorite: r.isFavorite }));
 }
 
-export async function listFavoriteFoods(limit = 30): Promise<FoodItem[]> {
-  return getDb().select().from(foodItem).where(and(eq(foodItem.isArchived, false), eq(foodItem.isFavorite, true))).orderBy(asc(foodItem.name)).limit(limit);
+export async function listFavoriteFoods(userId: string, limit = 30): Promise<FoodListItem[]> {
+  const rows = await getDb()
+    .select({ item: foodItem })
+    .from(foodItem)
+    .innerJoin(foodItemStat, statJoin(userId))
+    .where(and(eq(foodItem.isArchived, false), visibleTo(userId), eq(foodItemStat.isFavorite, true)))
+    .orderBy(asc(foodItem.name))
+    .limit(limit);
+  return rows.map((r) => ({ ...r.item, isFavorite: true }));
 }
 
-export async function findByBarcode(barcode: string): Promise<FoodItem | null> {
-  const rows = await getDb().select().from(foodItem).where(eq(foodItem.barcode, barcode)).limit(1);
-  return rows[0] ?? null;
+export async function findByBarcode(barcode: string, userId: string): Promise<FoodListItem | null> {
+  const rows = await getDb()
+    .select({ item: foodItem, isFavorite: foodItemStat.isFavorite })
+    .from(foodItem)
+    .leftJoin(foodItemStat, statJoin(userId))
+    .where(and(eq(foodItem.barcode, barcode), visibleTo(userId)))
+    .limit(1);
+  const r = rows[0];
+  return r ? { ...r.item, isFavorite: r.isFavorite ?? false } : null;
 }
 
 export interface EntryWithAmounts extends FoodEntry {

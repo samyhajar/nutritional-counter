@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { Screen } from "@/components/layout/screen";
 import { WorkoutSessionView } from "@/features/training/components/workout-session-view";
 import { getSessionDetail, listExercises } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Workout" };
 
 export default async function SessionPage({ params }: PageProps<"/train/session/[id]">) {
   const { id } = await params;
-  const session = await requireOwnerPage();
-  const [detail, exercises] = await Promise.all([getSessionDetail(session.userId, id), listExercises()]);
+  const session = await requireUserPage();
+  const [detail, exercises] = await Promise.all([getSessionDetail(session.userId, id), listExercises(session.userId)]);
   if (!detail) notFound();
 
   return (

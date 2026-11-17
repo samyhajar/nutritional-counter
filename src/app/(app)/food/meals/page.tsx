@@ -8,13 +8,13 @@ import { SLOT_LABELS, SLOT_ORDER } from "@/features/nutrition/domain/entry";
 import { deleteSavedMealAction, logSavedMealAction, saveSlotAsMealAction } from "@/features/nutrition/server/actions";
 import { listSavedMeals } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Saved meals" };
 
 export default async function MealsPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const [meals, profile] = await Promise.all([listSavedMeals(session.userId), getProfile(session.userId)]);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
 

@@ -9,16 +9,16 @@ import { Field, Input } from "@/components/ui/field";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { updateExerciseSettingsAction } from "@/features/training/server/actions";
 import { getExerciseBySlug, getExerciseHistory, listExercises } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Exercise" };
 
 export default async function ExercisePage({ params }: PageProps<"/train/exercise/[slug]">) {
   const { slug } = await params;
-  const session = await requireOwnerPage();
-  const ex = await getExerciseBySlug(slug);
+  const session = await requireUserPage();
+  const ex = await getExerciseBySlug(slug, session.userId);
   if (!ex) notFound();
-  const [history, all] = await Promise.all([getExerciseHistory(session.userId, ex.id, 10), listExercises()]);
+  const [history, all] = await Promise.all([getExerciseHistory(session.userId, ex.id, 10), listExercises(session.userId)]);
   const subs = ex.substitutions.map((s) => all.find((e) => e.slug === s)).filter((e): e is NonNullable<typeof e> => Boolean(e));
 
   return (
@@ -96,7 +96,7 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
 
       <Card>
         <CardTitle>Progression settings</CardTitle>
-        <CardHint className="mt-1">The smallest weight step available for this movement at your gym, and the default rest.</CardHint>
+        <CardHint className="mt-1">The smallest weight step available for this movement at your gym, and the default rest. These settings are yours alone.</CardHint>
         <form action={updateExerciseSettingsAction} className="mt-3 flex flex-col gap-3">
           <input type="hidden" name="id" value={ex.id} />
           <div className="grid grid-cols-2 gap-3">

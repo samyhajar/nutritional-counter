@@ -7,17 +7,17 @@ import { Card, CardHint } from "@/components/ui/card";
 import { PortionForm } from "@/features/nutrition/components/portion-form";
 import { deleteEntryAction, duplicateEntryAction } from "@/features/nutrition/server/actions";
 import { getEntry, getFood } from "@/features/nutrition/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Edit entry" };
 
 export default async function EntryPage({ params }: PageProps<"/food/entry/[id]">) {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const { id } = await params;
   const entry = await getEntry(session.userId, id);
   if (!entry) notFound();
-  const food = entry.foodItemId ? await getFood(entry.foodItemId) : null;
+  const food = entry.foodItemId ? await getFood(entry.foodItemId, session.userId) : null;
 
   return (
     <Screen title={entry.snapshotName} subtitle={`${entry.localDate} · ${entry.mealSlot}`}>

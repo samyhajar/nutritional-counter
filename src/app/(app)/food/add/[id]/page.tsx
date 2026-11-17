@@ -8,16 +8,16 @@ import type { MealSlot } from "@/features/nutrition/domain/entry";
 import { num } from "@/features/nutrition/domain/nutrients";
 import { getFood } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Portion" };
 
 export default async function PortionPage({ params, searchParams }: PageProps<"/food/add/[id]">) {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const { id } = await params;
   const sp = await searchParams;
-  const [food, profile] = await Promise.all([getFood(id), getProfile(session.userId)]);
+  const [food, profile] = await Promise.all([getFood(id, session.userId), getProfile(session.userId)]);
   if (!food) notFound();
   const date = typeof sp.date === "string" && isLocalDate(sp.date) ? sp.date : todayLocal(profile?.timezone ?? "Europe/Vienna");
   const slot = (["breakfast", "lunch", "dinner", "snack"].includes(String(sp.slot)) ? String(sp.slot) : "snack") as MealSlot;

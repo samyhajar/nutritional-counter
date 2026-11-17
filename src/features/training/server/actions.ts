@@ -1,17 +1,19 @@
 "use server";
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 
-import { requireOwner } from "@/lib/auth/server";
-import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
+import { requireUser } from "@/lib/auth/server";
+import { addLocalDays, isLocalDate, todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import {
   exercise,
+  exerciseSetting,
   plannedWorkout,
   profile,
+  scheduleRule,
   sessionExercise,
   templateExercise,
   workoutSession,
@@ -19,7 +21,8 @@ import {
   workoutTemplate,
 } from "@/lib/db/schema";
 
-import { getIntroWorkingSets, isIntroPhase } from "./queries";
+import { parseScheduleForm } from "../domain/schedule";
+import { getExerciseSettings, getIntroWorkingSets, isIntroPhase } from "./queries";
 
 async function ownerTimezone(userId: string): Promise<string> {
   const rows = await getDb().select({ tz: profile.timezone }).from(profile).where(eq(profile.userId, userId)).limit(1);
@@ -44,7 +47,7 @@ const startSchema = z.object({
 });
 
 export async function startWorkoutAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const input = startSchema.parse(Object.fromEntries(formData));
   const db = getDb();
 
@@ -70,12 +73,18 @@ export async function startWorkoutAction(formData: FormData): Promise<void> {
     plannedId = planned[0].id;
     variant = planned[0].variant;
   } else if (input.templateCode) {
-    const t = await db.select({ id: workoutTemplate.id }).from(workoutTemplate).where(eq(workoutTemplate.code, input.templateCode)).limit(1);
+    const t = await db
+      .select({ id: workoutTemplate.id })
+      .from(workoutTemplate)
+      .where(and(eq(workoutTemplate.userId, session.userId), eq(workoutTemplate.code, input.templateCode)))
+      .limit(1);
     templateId = t[0]?.id ?? null;
   }
   if (!templateId) throw new Error("No template selected");
 
-  const template = (await db.select().from(workoutTemplate).where(eq(workoutTemplate.id, templateId)).limit(1))[0]!;
+  const template = (await db.select().from(workoutTemplate).where(and(eq(workoutTemplate.id, templateId), eq(workoutTemplate.userId, session.userId))).limit(1))[0];
+  if (!template) throw new Error("Template not found");
+  const settings = await getExerciseSettings(session.userId);
   const items = await db
     .select({ te: templateExercise, ex: exercise })
     .from(templateExercise)
@@ -114,7 +123,7 @@ export async function startWorkoutAction(formData: FormData): Promise<void> {
         repMax: i.te.repMax,
         timeMinSeconds: i.te.timeMinSeconds,
         timeMaxSeconds: i.te.timeMaxSeconds,
-        restSeconds: i.te.restSeconds ?? i.ex.restSeconds,
+        restSeconds: i.te.restSeconds ?? settings.get(i.ex.id)?.restSeconds ?? i.ex.restSeconds,
       })),
     );
   }
@@ -123,7 +132,7 @@ export async function startWorkoutAction(formData: FormData): Promise<void> {
 }
 
 export async function finishWorkoutAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const sessionId = z.string().uuid().parse(formData.get("sessionId"));
   const notes = z.string().max(1000).optional().parse(formData.get("notes") ?? undefined);
   const db = getDb();
@@ -141,7 +150,7 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
 }
 
 export async function abandonWorkoutAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const sessionId = z.string().uuid().parse(formData.get("sessionId"));
   await getDb()
     .update(workoutSession)
@@ -177,7 +186,7 @@ export interface SetResult {
 }
 
 export async function saveSetAction(raw: SetInput): Promise<SetResult> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const parsed = setSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid set" };
   const input = parsed.data;
@@ -227,7 +236,7 @@ export async function saveSetAction(raw: SetInput): Promise<SetResult> {
 }
 
 export async function deleteSetAction(input: { sessionExerciseId: string; setIndex: number }): Promise<SetResult> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const db = getDb();
   const owner = await db
     .select({ id: sessionExercise.id })
@@ -249,7 +258,7 @@ const exerciseUpdateSchema = z.object({
 });
 
 export async function updateSessionExerciseAction(raw: z.infer<typeof exerciseUpdateSchema>): Promise<SetResult> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const parsed = exerciseUpdateSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
   const input = parsed.data;
@@ -292,7 +301,7 @@ const planSchema = z.object({
 });
 
 export async function updatePlannedWorkoutAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const input = planSchema.parse(Object.fromEntries(formData));
   const db = getDb();
   const rows = await db
@@ -341,11 +350,16 @@ const templateExerciseSchema = z.object({
 });
 
 export async function updateTemplateExerciseAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  const session = await requireUser();
   const input = templateExerciseSchema.parse(Object.fromEntries(formData));
   const db = getDb();
-  const rows = await db.select().from(templateExercise).where(eq(templateExercise.id, input.id)).limit(1);
-  const row = rows[0];
+  const rows = await db
+    .select({ te: templateExercise })
+    .from(templateExercise)
+    .innerJoin(workoutTemplate, eq(workoutTemplate.id, templateExercise.templateId))
+    .where(and(eq(templateExercise.id, input.id), eq(workoutTemplate.userId, session.userId)))
+    .limit(1);
+  const row = rows[0]?.te;
   if (!row) throw new Error("Template exercise not found");
 
   if (input.action === "update") {
@@ -379,9 +393,15 @@ export async function updateTemplateExerciseAction(formData: FormData): Promise<
 const addTemplateExerciseSchema = z.object({ templateId: z.string().uuid(), exerciseId: z.string().uuid() });
 
 export async function addTemplateExerciseAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  const session = await requireUser();
   const input = addTemplateExerciseSchema.parse(Object.fromEntries(formData));
   const db = getDb();
+  const owned = await db
+    .select({ id: workoutTemplate.id })
+    .from(workoutTemplate)
+    .where(and(eq(workoutTemplate.id, input.templateId), eq(workoutTemplate.userId, session.userId)))
+    .limit(1);
+  if (!owned[0]) throw new Error("Template not found");
   const siblings = await db.select({ sort: templateExercise.sort }).from(templateExercise).where(eq(templateExercise.templateId, input.templateId));
   const sort = siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0;
   await db.insert(templateExercise).values({ templateId: input.templateId, exerciseId: input.exerciseId, sort, workingSets: 2, repMin: 10, repMax: 12 });
@@ -398,14 +418,64 @@ const exerciseSettingsSchema = z.object({
   note: z.string().max(300).optional().or(z.literal("")),
 });
 
+/** Per-user override of the library defaults; the shared exercise row is never modified. */
 export async function updateExerciseSettingsAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  const session = await requireUser();
   const input = exerciseSettingsSchema.parse(Object.fromEntries(formData));
-  const rows = await getDb()
-    .update(exercise)
-    .set({ incrementKg: input.incrementKg.toFixed(2), restSeconds: input.restSeconds, note: input.note || null, updatedAt: new Date() })
-    .where(eq(exercise.id, input.id))
-    .returning({ slug: exercise.slug });
+  const db = getDb();
+  const rows = await db.select({ slug: exercise.slug }).from(exercise).where(eq(exercise.id, input.id)).limit(1);
+  if (!rows[0]) throw new Error("Exercise not found");
+  const values = { incrementKg: input.incrementKg.toFixed(2), restSeconds: input.restSeconds, note: input.note || null, updatedAt: new Date() };
+  await db
+    .insert(exerciseSetting)
+    .values({ userId: session.userId, exerciseId: input.id, ...values })
+    .onConflictDoUpdate({ target: [exerciseSetting.userId, exerciseSetting.exerciseId], set: values });
   revalidateTraining();
-  redirect(rows[0] ? `/train/exercise/${rows[0].slug}` : "/train");
+  redirect(`/train/exercise/${rows[0].slug}`);
+}
+
+// ---------------------------------------------------------------------------
+// Weekly schedule (which template on which weekday)
+// ---------------------------------------------------------------------------
+
+/**
+ * Replaces the weekly rules from today on. Earlier rules are closed (not
+ * deleted) so past weeks keep their history; untouched future sessions that
+ * the old rules created are removed and re-materialized from the new rules.
+ */
+export async function saveScheduleAction(formData: FormData): Promise<void> {
+  const session = await requireUser();
+  const db = getDb();
+  const owned = await db.select({ id: workoutTemplate.id }).from(workoutTemplate).where(eq(workoutTemplate.userId, session.userId));
+  const parsed = parseScheduleForm(Object.fromEntries(formData), new Set(owned.map((t) => t.id)));
+  if (!parsed.ok) throw new Error(parsed.error);
+
+  const today = todayLocal(await ownerTimezone(session.userId));
+  const yesterday = addLocalDays(today, -1);
+
+  await db.batch([
+    // Rules that started before today end yesterday; rules starting today or later are replaced outright.
+    db
+      .update(scheduleRule)
+      .set({ effectiveTo: yesterday })
+      .where(and(eq(scheduleRule.userId, session.userId), lte(scheduleRule.effectiveFrom, yesterday), or(isNull(scheduleRule.effectiveTo), gte(scheduleRule.effectiveTo, today)))),
+    db.delete(scheduleRule).where(and(eq(scheduleRule.userId, session.userId), gte(scheduleRule.effectiveFrom, today))),
+    // Untouched future sessions (never started, never moved) are regenerated from the new rules.
+    db.delete(plannedWorkout).where(
+      and(
+        eq(plannedWorkout.userId, session.userId),
+        eq(plannedWorkout.status, "planned"),
+        gte(plannedWorkout.originalDate, today),
+        notExists(db.select({ id: workoutSession.id }).from(workoutSession).where(eq(workoutSession.plannedWorkoutId, plannedWorkout.id))),
+      ),
+    ),
+  ]);
+  if (parsed.rules.length) {
+    await db.insert(scheduleRule).values(
+      parsed.rules.map((r) => ({ userId: session.userId, weekday: r.weekday, templateId: r.templateId, preferredTime: parsed.time, effectiveFrom: today })),
+    );
+  }
+  revalidateTraining();
+  revalidatePath("/settings");
+  redirect("/train");
 }

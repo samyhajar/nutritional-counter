@@ -8,6 +8,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -24,13 +25,16 @@ export const ENTRY_UNITS = ["g", "ml", "serving"] as const;
 
 /**
  * Food catalog: imported generic foods (Swiss FCDB), cached branded products
- * (Open Food Facts) and the owner's custom foods. Nutrients are per 100 g or
- * 100 ml. NULL means unknown; never 0.
+ * (Open Food Facts) and label-entered custom foods. Shared rows have no owner;
+ * a custom food belongs to the account that entered it. Nutrients are per 100 g
+ * or 100 ml. NULL means unknown; never 0.
  */
 export const foodItem = pgTable(
   "food_item",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** NULL for shared catalog rows; set for a user's own custom foods. */
+    ownerId: uuid("owner_id").references(() => user.id, { onDelete: "cascade" }),
     source: text("source", { enum: FOOD_SOURCES }).notNull(),
     sourceId: text("source_id"),
     name: text("name").notNull(),
@@ -59,9 +63,6 @@ export const foodItem = pgTable(
     license: text("license"),
     attribution: text("attribution"),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }),
-    isFavorite: boolean("is_favorite").notNull().default(false),
-    useCount: integer("use_count").notNull().default(0),
-    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     isArchived: boolean("is_archived").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -69,9 +70,26 @@ export const foodItem = pgTable(
   (t) => [
     uniqueIndex("food_item_source_uq").on(t.source, t.sourceId),
     index("food_item_barcode_idx").on(t.barcode),
-    index("food_item_recent_idx").on(t.lastUsedAt),
+    index("food_item_owner_idx").on(t.ownerId),
     check("food_item_nonnegative", sql`COALESCE(${t.kcal},0) >= 0 AND COALESCE(${t.proteinG},0) >= 0 AND COALESCE(${t.carbsG},0) >= 0 AND COALESCE(${t.fatG},0) >= 0`),
   ],
+);
+
+/** Per-user favorites and usage counters for catalog rows (recents, ranking). */
+export const foodItemStat = pgTable(
+  "food_item_stat",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    foodItemId: uuid("food_item_id")
+      .notNull()
+      .references(() => foodItem.id, { onDelete: "cascade" }),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    useCount: integer("use_count").notNull().default(0),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.foodItemId] }), index("food_item_stat_recent_idx").on(t.userId, t.lastUsedAt)],
 );
 
 /** Named portions ("1 egg (60 g)", "1 scoop (30 g)", "1 glass (250 ml)"). */
@@ -175,6 +193,7 @@ export const savedMealItem = pgTable(
 );
 
 export type FoodItem = typeof foodItem.$inferSelect;
+export type FoodItemStat = typeof foodItemStat.$inferSelect;
 export type FoodServing = typeof foodServing.$inferSelect;
 export type FoodEntry = typeof foodEntry.$inferSelect;
 export type SavedMeal = typeof savedMeal.$inferSelect;

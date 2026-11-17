@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { Screen } from "@/components/layout/screen";
 import { CardHint } from "@/components/ui/card";
 import { CustomFoodForm } from "@/features/nutrition/components/custom-food-form";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "New food" };
 
 export default async function NewCustomFoodPage({ searchParams }: PageProps<"/food/custom/new">) {
-  await requireOwnerPage();
+  await requireUserPage();
   const sp = await searchParams;
   return (
     <Screen title="Food from a label" subtitle="Values per 100 g or 100 ml">

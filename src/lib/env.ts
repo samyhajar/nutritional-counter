@@ -8,7 +8,10 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
+  /** Legacy: used only by the seed scripts to pick the account to seed. */
   OWNER_USER_ID: z.string().min(1).optional(),
+  /** When set, new accounts can be created on /register with this code. Unset = registration closed. */
+  REGISTRATION_INVITE_CODE: z.string().min(8).optional(),
   USDA_API_KEY: z.string().optional(),
   OFF_CONTACT: z.string().optional(),
   VAPID_PUBLIC_KEY: z.string().optional(),

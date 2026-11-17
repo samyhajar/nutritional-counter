@@ -7,6 +7,7 @@ import {
   integer,
   numeric,
   pgTable,
+  primaryKey,
   text,
   time,
   timestamp,
@@ -21,7 +22,7 @@ export const PLANNED_STATUS = ["planned", "moved", "completed", "skipped"] as co
 export const SESSION_STATUS = ["active", "finished", "abandoned"] as const;
 export const WORKOUT_VARIANTS = ["full", "short"] as const;
 
-/** Shared exercise library (single owner, so no owner column). Seeded, then editable. */
+/** Shared exercise library (seeded, shared by every account). Per-user tweaks live in exercise_setting. */
 export const exercise = pgTable("exercise", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
@@ -49,17 +50,43 @@ export const exercise = pgTable("exercise", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const workoutTemplate = pgTable("workout_template", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  code: text("code").notNull().unique(),
-  name: text("name").notNull(),
-  focus: text("focus"),
-  sort: integer("sort").notNull().default(0),
-  isActive: boolean("is_active").notNull().default(true),
-  version: integer("version").notNull().default(1),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+/** Per-user overrides of the library defaults (smallest load step, rest, a personal note). */
+export const exerciseSetting = pgTable(
+  "exercise_setting",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercise.id, { onDelete: "cascade" }),
+    incrementKg: numeric("increment_kg", { precision: 5, scale: 2 }),
+    restSeconds: integer("rest_seconds"),
+    note: text("note"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.exerciseId] })],
+);
+
+/** Each account owns its own copy of the workout templates, so edits never leak between users. */
+export const workoutTemplate = pgTable(
+  "workout_template",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    focus: text("focus"),
+    sort: integer("sort").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("workout_template_user_code_uq").on(t.userId, t.code)],
+);
 
 export const templateExercise = pgTable(
   "template_exercise",
@@ -218,6 +245,7 @@ export const workoutSet = pgTable(
 );
 
 export type Exercise = typeof exercise.$inferSelect;
+export type ExerciseSetting = typeof exerciseSetting.$inferSelect;
 export type WorkoutTemplate = typeof workoutTemplate.$inferSelect;
 export type TemplateExercise = typeof templateExercise.$inferSelect;
 export type ScheduleRule = typeof scheduleRule.$inferSelect;

@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { getLatestWeight } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Progress" };
 
 export default async function ProgressPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const weight = await getLatestWeight(session.userId);
   return (
     <Screen title="Progress">

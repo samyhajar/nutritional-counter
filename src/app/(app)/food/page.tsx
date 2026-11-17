@@ -10,13 +10,13 @@ import { SLOT_LABELS, SLOT_ORDER, type MealSlot } from "@/features/nutrition/dom
 import { copyPreviousDayAction, logSavedMealAction } from "@/features/nutrition/server/actions";
 import { getDay, listSavedMeals } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays, isLocalDate, todayLocal } from "@/lib/dates/local-date";
 
 export const metadata: Metadata = { title: "Food" };
 
 export default async function FoodPage({ searchParams }: PageProps<"/food">) {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const profile = await getProfile(session.userId);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
   const sp = await searchParams;

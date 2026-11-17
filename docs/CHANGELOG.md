@@ -1,5 +1,16 @@
 # Changelog
 
+## Multi-account registration (2026-11-17)
+
+- `/register`: invite-code registration (name, email, password, code). Open only while `REGISTRATION_INVITE_CODE` is set; the public auth handler keeps sign-up disabled and the server action uses a separate sign-up-enabled Better Auth instance. Login page links to it.
+- Auth guard `requireOwner()` → `requireUser()`; `OWNER_USER_ID` no longer pins the app to one account (health check no longer requires it).
+- Migrations `0003`/`0004`: `workout_template.user_id` (unique per user + code), `exercise_setting` (per-user increment/rest/note), `food_item.owner_id` for custom foods, `food_item_stat` (per-user favorites, use counts, recents); the old global favorite/use columns were backfilled to the first account and dropped.
+- New accounts get their own copy of the four-day program at registration (`seedUserProgram`), weekly rules from that day, two intro weeks.
+- Settings → Training week: pick a workout (or rest) per weekday and a usual time; applies from today, closes the old rules, re-plans untouched future sessions. Train shows the current week pattern.
+- Exercise settings (increment, rest, note) are per account; the shared library is never modified from the app.
+- Food: search, recents, favorites and barcode lookups are per account; custom foods are visible only to their creator.
+- Tests: `parseScheduleForm` unit tests; Playwright `registration.spec.ts` (wrong code rejected, registration → onboarding → own plan, schedule change, per-account favorites).
+
 ## Phase 2 + 3 — Food diary and training (2026-11-16/17)
 
 Training (deployed):

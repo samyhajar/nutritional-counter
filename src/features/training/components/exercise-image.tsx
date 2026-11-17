@@ -30,6 +30,14 @@ export function ExerciseImage({ images, alt, className, animate = false, sizes =
     return <div className={cn("flex items-center justify-center rounded-control bg-surface-raised text-[13px] text-fg-muted", className)}>No image</div>;
   }
   const src = images[frame] ?? images[0]!;
+  // Decorative use (empty alt, e.g. thumbnails inside a link): a plain image, no interactive frame switcher.
+  if (alt === "") {
+    return (
+      <div aria-hidden className={cn("relative overflow-hidden rounded-control bg-white", className)}>
+        <Image src={src} alt="" fill sizes={sizes} className="object-contain" unoptimized />
+      </div>
+    );
+  }
   return (
     <button
       type="button"

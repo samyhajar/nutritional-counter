@@ -16,8 +16,8 @@ import { getProfile } from "@/features/profile/server/queries";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { weekBounds } from "@/features/training/domain/schedule";
 import { startWorkoutAction } from "@/features/training/server/actions";
-import { ensurePlanned, getActiveSession, getPlannedRange, getTemplateByCode } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { ensurePlanned, getActiveSession, getPlannedRange, getTemplateById } from "@/features/training/server/queries";
+import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays, todayLocal } from "@/lib/dates/local-date";
 import { cn } from "@/lib/utils/cn";
 
@@ -31,7 +31,7 @@ function greetingFor(hour: number): string {
 }
 
 export default async function TodayPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const profile = await getProfile(session.userId);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const now = new TZDate(new Date(), timezone);
@@ -47,7 +47,7 @@ export default async function TodayPage() {
   const slotNow = defaultSlotFor(now.getHours());
   const todays = week.find((p) => p.plannedDate === today && p.status !== "skipped");
   const next = week.find((p) => p.plannedDate > today && p.status !== "skipped" && p.status !== "completed");
-  const template = todays ? await getTemplateByCode(todays.template.code) : null;
+  const template = todays ? await getTemplateById(session.userId, todays.templateId) : null;
   const name = profile?.displayName || session.name;
 
   return (

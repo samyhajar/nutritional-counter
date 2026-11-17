@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adherence, expectedWorkouts, missingPlanned, weekBounds } from "@/features/training/domain/schedule";
+import { adherence, expectedWorkouts, missingPlanned, parseScheduleForm, weekBounds } from "@/features/training/domain/schedule";
 
 const rules = [
   { weekday: 1, templateId: "lower_a", preferredTime: "09:30", effectiveFrom: "2026-11-23", effectiveTo: null },
@@ -55,5 +55,36 @@ describe("weekBounds / adherence", () => {
     ]);
     expect(a).toEqual({ planned: 2, completed: 1, ratio: 0.5 });
     expect(adherence([]).ratio).toBeNull();
+  });
+});
+
+describe("parseScheduleForm", () => {
+  const owned = new Set(["t-lower", "t-upper"]);
+
+  it("turns the weekday selects into rules and skips rest days", () => {
+    const result = parseScheduleForm({ d1: "t-lower", d2: "t-upper", d3: "", d4: "t-lower", d5: "t-upper", time: "18:00" }, owned);
+    expect(result).toEqual({
+      ok: true,
+      rules: [
+        { weekday: 1, templateId: "t-lower" },
+        { weekday: 2, templateId: "t-upper" },
+        { weekday: 4, templateId: "t-lower" },
+        { weekday: 5, templateId: "t-upper" },
+      ],
+      time: "18:00",
+    });
+  });
+
+  it("rejects template ids the user does not own", () => {
+    expect(parseScheduleForm({ d1: "someone-elses" }, owned)).toEqual({ ok: false, error: "Unknown workout" });
+  });
+
+  it("rejects a malformed time and accepts an empty one", () => {
+    expect(parseScheduleForm({ d1: "t-lower", time: "25:99" }, owned)).toEqual({ ok: false, error: "Time must be HH:MM" });
+    expect(parseScheduleForm({ d1: "t-lower", time: "" }, owned)).toMatchObject({ ok: true, time: null });
+  });
+
+  it("allows a week with no training days", () => {
+    expect(parseScheduleForm({}, owned)).toEqual({ ok: true, rules: [], time: null });
   });
 });

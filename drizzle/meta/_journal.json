@@ -22,6 +22,20 @@
       "when": 1794866621180,
       "tag": "0002_mute_skin",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794919257462,
+      "tag": "0003_confused_vance_astro",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794919271513,
+      "tag": "0004_amazing_shiver_man",
+      "breakpoints": true
     }
   ]
 }

@@ -9,14 +9,14 @@ import { Select } from "@/components/ui/field";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { addTemplateExerciseAction, updateTemplateExerciseAction } from "@/features/training/server/actions";
 import { getTemplateByCode, listExercises } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Plan" };
 
 export default async function TemplatePage({ params }: PageProps<"/train/plan/[code]">) {
   const { code } = await params;
-  await requireOwnerPage();
-  const [template, exercises] = await Promise.all([getTemplateByCode(code), listExercises()]);
+  const session = await requireUserPage();
+  const [template, exercises] = await Promise.all([getTemplateByCode(session.userId, code), listExercises(session.userId)]);
   if (!template) notFound();
 
   return (

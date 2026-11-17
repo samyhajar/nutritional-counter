@@ -4,12 +4,12 @@ import Link from "next/link";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint } from "@/components/ui/card";
 import { listSessions } from "@/features/training/server/queries";
-import { requireOwnerPage } from "@/lib/auth/server";
+import { requireUserPage } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "History" };
 
 export default async function HistoryPage() {
-  const session = await requireOwnerPage();
+  const session = await requireUserPage();
   const sessions = await listSessions(session.userId, 100);
   return (
     <Screen title="History" subtitle={`${sessions.filter((s) => s.status === "finished").length} finished sessions`}>

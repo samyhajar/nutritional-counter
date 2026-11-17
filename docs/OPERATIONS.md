@@ -26,15 +26,19 @@ neon env pull                   # refresh the linked branch's variables
 
 Neon agent tooling: `neon init` installed the `neon-postgres@neon` Claude Code plugin at user level (`~/.claude/plugins`), which bundles the Neon skills and the Neon MCP server (`https://mcp.neon.tech/mcp`). Nothing Neon-specific is committed to the repo apart from `neon.ts`.
 
-## Owner provisioning (one time)
+## Accounts
+
+**Registration (friends):** set `REGISTRATION_INVITE_CODE` in Vercel (Production) to a long random value, e.g. `openssl rand -base64 24`, and redeploy. `/register` then accepts name, email, password (12+ characters) and that code; the new account gets its own copy of the training program and starts in onboarding. Rotate the code by changing the variable; remove it to close registration again (existing accounts keep working). `/api/health` reports `registration: open-with-invite | closed`.
+
+**From the terminal:**
 
 ```
-pnpm owner:provision
+pnpm owner:provision            # interactive; --force when accounts already exist
 ```
 
-Prompts for email and password on the terminal, creates the single user, prints the user id. Put that id into `OWNER_USER_ID` in Vercel and `.env.local`. Then sign in from the iPhone and enrol a passkey under Settings → Security.
+Prompts for email, name and password, creates the user, seeds their program and prints the user id. Automation only: `OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… pnpm owner:provision --force` creates the user without prompts; the verification flow uses this with a throwaway account and removes it afterwards with `pnpm tsx scripts/remove-user.ts --email … --yes` (cascades to every row the account owns).
 
-Automation only: `OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… pnpm owner:provision` creates the user without prompts; the verification flow uses this with a throwaway account and removes it afterwards with `pnpm tsx scripts/remove-user.ts --email … --yes`.
+What is shared between accounts: the exercise library (images, cues) and the food catalog (Swiss table, cached Open Food Facts products, the generic whey). Everything else (templates, weekly rules, sessions, diary, saved meals, custom foods, favorites, exercise increments/notes, goals) is per account.
 
 ## Migrations
 
@@ -43,7 +47,7 @@ pnpm db:generate   # drizzle-kit generate, creates SQL in drizzle/
 pnpm db:migrate    # applies pending migrations over DATABASE_URL_UNPOOLED
 ```
 
-Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migration `0000` was applied to `production` on 2026-11-16.
+Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migrations `0000`–`0002` were applied to `production` on 2026-11-16, `0003`–`0004` (multi-account) on 2026-11-17.
 
 ## Backups and restore
 

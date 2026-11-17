@@ -7,10 +7,10 @@ import * as z from "zod";
 
 import type { ActionState } from "@/features/profile/action-state";
 import { getProfile } from "@/features/profile/server/queries";
-import { requireOwner } from "@/lib/auth/server";
+import { requireUser } from "@/lib/auth/server";
 import { addLocalDays, isLocalDate, todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
-import { foodEntry, foodItem, foodServing, savedMeal, savedMealItem } from "@/lib/db/schema";
+import { foodEntry, foodItem, foodItemStat, foodServing, savedMeal, savedMealItem } from "@/lib/db/schema";
 
 import { buildSnapshot } from "../domain/entry";
 import { num } from "../domain/nutrients";
@@ -48,11 +48,11 @@ const entrySchema = z.object({
 });
 
 export async function saveEntryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const parsed = entrySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, errors: { quantity: parsed.error.issues[0]?.message ?? "Invalid input" } };
   const input = parsed.data;
-  const food = await getFood(input.foodItemId);
+  const food = await getFood(input.foodItemId, session.userId);
   if (!food) return { ok: false, message: "Food not found" };
 
   const serving = input.unit === "serving" ? food.servings.find((s) => s.label === input.servingLabel) ?? food.servings[0] : undefined;
@@ -94,7 +94,10 @@ export async function saveEntryAction(_prev: ActionState, formData: FormData): P
   } else {
     await db.batch([
       db.insert(foodEntry).values({ ...values, clientId: input.clientId ?? null }).onConflictDoNothing({ target: foodEntry.clientId }),
-      db.update(foodItem).set({ useCount: sql`${foodItem.useCount} + 1`, lastUsedAt: new Date() }).where(eq(foodItem.id, food.id)),
+      db
+        .insert(foodItemStat)
+        .values({ userId: session.userId, foodItemId: food.id, useCount: 1, lastUsedAt: new Date() })
+        .onConflictDoUpdate({ target: [foodItemStat.userId, foodItemStat.foodItemId], set: { useCount: sql`${foodItemStat.useCount} + 1`, lastUsedAt: new Date() } }),
     ]);
   }
   revalidateFood(input.date);
@@ -102,7 +105,7 @@ export async function saveEntryAction(_prev: ActionState, formData: FormData): P
 }
 
 export async function deleteEntryAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const id = z.string().uuid().parse(formData.get("entryId"));
   const rows = await getDb()
     .update(foodEntry)
@@ -115,7 +118,7 @@ export async function deleteEntryAction(formData: FormData): Promise<void> {
 }
 
 export async function duplicateEntryAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const id = z.string().uuid().parse(formData.get("entryId"));
   const targetDate = formData.get("date");
   const db = getDb();
@@ -130,7 +133,7 @@ export async function duplicateEntryAction(formData: FormData): Promise<void> {
 
 /** Copies every entry of the previous day (or one slot of it) onto the given day. */
 export async function copyPreviousDayAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const date = localDate.parse(formData.get("date"));
   const onlySlot = slot.optional().parse(formData.get("slot") || undefined);
   const from = addLocalDays(date, -1);
@@ -153,9 +156,13 @@ export async function copyPreviousDayAction(formData: FormData): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function toggleFavoriteAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  const session = await requireUser();
   const id = z.string().uuid().parse(formData.get("foodItemId"));
-  await getDb().update(foodItem).set({ isFavorite: sql`NOT ${foodItem.isFavorite}` }).where(eq(foodItem.id, id));
+  if (!(await getFood(id, session.userId))) throw new Error("Food not found");
+  await getDb()
+    .insert(foodItemStat)
+    .values({ userId: session.userId, foodItemId: id, isFavorite: true })
+    .onConflictDoUpdate({ target: [foodItemStat.userId, foodItemStat.foodItemId], set: { isFavorite: sql`NOT ${foodItemStat.isFavorite}` } });
   revalidatePath("/food/add");
   const back = formData.get("back");
   redirect(typeof back === "string" && back.startsWith("/") ? (back as "/food") : "/food/add");
@@ -204,7 +211,7 @@ async function upsertCandidate(c: FoodCandidate): Promise<string> {
 
 /** Looks a product up on Open Food Facts, stores it in the catalog and opens the portion screen. */
 export async function importOffProductAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  await requireUser();
   const code = z.string().min(8).max(20).parse(String(formData.get("barcode") ?? "").replace(/\D/g, ""));
   const date = String(formData.get("date") ?? "");
   const mealSlot = String(formData.get("slot") ?? "snack");
@@ -227,7 +234,7 @@ export interface OffSearchResult {
 
 /** Server-side OFF search for the add screen; results are not cached until picked. */
 export async function searchOffProducts(query: string): Promise<OffSearchResult> {
-  await requireOwner();
+  await requireUser();
   try {
     return { results: await searchOff(query, { limit: 20, preferCountry: "austria" }) };
   } catch (e) {
@@ -237,7 +244,7 @@ export async function searchOffProducts(query: string): Promise<OffSearchResult>
 
 /** Stores a search hit (posted back as JSON) and opens the portion screen. */
 export async function useOffCandidateAction(formData: FormData): Promise<void> {
-  await requireOwner();
+  await requireUser();
   const raw = String(formData.get("candidate") ?? "");
   const date = String(formData.get("date") ?? "");
   const mealSlot = String(formData.get("slot") ?? "snack");
@@ -278,7 +285,7 @@ const customFoodSchema = z.object({
 });
 
 export async function createCustomFoodAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireOwner();
+  const session = await requireUser();
   const entries = Object.fromEntries(formData);
   for (const k of ["fiberG", "sugarG", "satFatG", "saltG", "servingGrams"]) if (entries[k] === "") delete entries[k];
   const parsed = customFoodSchema.safeParse(entries);
@@ -292,6 +299,7 @@ export async function createCustomFoodAction(_prev: ActionState, formData: FormD
   const [row] = await db
     .insert(foodItem)
     .values({
+      ownerId: session.userId,
       source: "custom",
       sourceId: crypto.randomUUID(),
       name: f.name,
@@ -306,7 +314,7 @@ export async function createCustomFoodAction(_prev: ActionState, formData: FormD
       satFatG: f.satFatG === undefined ? null : f.satFatG.toFixed(3),
       saltG: f.saltG === undefined ? null : f.saltG.toFixed(3),
       energyOrigin: "label",
-      attribution: "Owner-entered label values",
+      attribution: "Label values entered by the user",
       license: "n/a",
     })
     .returning({ id: foodItem.id });
@@ -321,7 +329,7 @@ export async function createCustomFoodAction(_prev: ActionState, formData: FormD
 // ---------------------------------------------------------------------------
 
 export async function logSavedMealAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const mealId = z.string().uuid().parse(formData.get("mealId"));
   const date = localDate.parse(formData.get("date"));
   const mealSlot = slot.parse(formData.get("slot"));
@@ -369,7 +377,7 @@ export async function logSavedMealAction(formData: FormData): Promise<void> {
 
 /** Saves one slot of a day as a reusable meal. */
 export async function saveSlotAsMealAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const date = localDate.parse(formData.get("date"));
   const mealSlot = slot.parse(formData.get("slot"));
   const name = z.string().trim().min(2).max(80).parse(formData.get("name"));
@@ -386,7 +394,7 @@ export async function saveSlotAsMealAction(formData: FormData): Promise<void> {
 }
 
 export async function deleteSavedMealAction(formData: FormData): Promise<void> {
-  const session = await requireOwner();
+  const session = await requireUser();
   const id = z.string().uuid().parse(formData.get("mealId"));
   await getDb().update(savedMeal).set({ deletedAt: new Date() }).where(and(eq(savedMeal.id, id), eq(savedMeal.userId, session.userId)));
   revalidatePath("/food/meals");
