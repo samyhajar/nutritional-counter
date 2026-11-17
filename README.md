@@ -1,6 +1,6 @@
 # Nutritional Counter
 
-Private, mobile-first, installable web app (PWA) for a small invite-only circle: nutrition diary, four-day upper/lower strength program, recovery and long-term progress. Built with Next.js 16, Tailwind CSS 4, Drizzle ORM on Neon Postgres and Better Auth, deployed on Vercel.
+Private, mobile-first, installable web app (PWA) for a small invite-only circle, in English, German and Arabic: nutrition diary, four-day upper/lower strength program, recovery and long-term progress. Built with Next.js 16, Tailwind CSS 4, Drizzle ORM on Neon Postgres and Better Auth, deployed on Vercel.
 
 - Product brief, architecture and phased plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - Decisions: [docs/adr](docs/adr)

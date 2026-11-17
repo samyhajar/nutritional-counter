@@ -1,5 +1,15 @@
 # Changelog
 
+## Three languages and the exercise library (2026-11-17)
+
+- UI in English, German and Arabic (right-to-left layout, Noto Sans Arabic). Switcher on the login and register pages and in Settings; the choice is stored in a cookie and on the profile, synced at sign-in. Dates follow the language (date-fns locales).
+- Every screen, form label, validation message, progression suggestion, muscle, equipment and weekday is translated (`src/lib/i18n/messages/{en,de,ar}.ts`, one flat key space; a unit test enforces that German and Arabic cover every key with the same placeholders).
+- Exercises carry German and Arabic names, cues and mistakes (`exercise.i18n`, migration `0005`; source text in `src/features/training/seed/exercise-i18n.ts`). The long free-exercise-db instructions stay English and are labelled as such.
+- Library grew from 25 to 65 exercises (chest, back, shoulders, arms, legs, core) with images; new "What to train" screen at `/train/library` grouped by muscle group with one-tap "Add to <workout>". Timed holds (plank, side plank) are added as 30–45 s.
+- Food names show German in the German UI (Swiss table), English otherwise; Arabic search words (دجاج, أرز, بيض, حليب, …) map to the catalog, with the definite article stripped. Diary snapshots are stored in the language used when logging.
+- Progression engine returns message keys with parameters instead of English sentences.
+- Tests: i18n catalog completeness, interpolation, Accept-Language negotiation, exercise localization fallback, Arabic search; Playwright `i18n.spec.ts` switches the login page to German and Arabic (RTL) and back.
+
 ## Multi-account registration (2026-11-17)
 
 - `/register`: invite-code registration (name, email, password, code). Open only while `REGISTRATION_INVITE_CODE` is set; the public auth handler keeps sign-up disabled and the server action uses a separate sign-up-enabled Better Auth instance. Login page links to it.

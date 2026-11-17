@@ -4,23 +4,26 @@ import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { getLatestWeight } from "@/features/profile/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Progress" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("progress.title") };
+}
 
 export default async function ProgressPage() {
   const session = await requireUserPage();
+  const { t } = await getI18n();
   const weight = await getLatestWeight(session.userId);
   return (
-    <Screen title="Progress">
+    <Screen title={t("progress.title")}>
       <Card>
-        <CardTitle>Body weight</CardTitle>
-        <CardHint className="mt-1 tabular">
-          {weight ? `Latest: ${Number(weight.weightKg)} kg on ${weight.localDate}` : "No weight logged yet."}
-        </CardHint>
+        <CardTitle>{t("progress.bodyWeight")}</CardTitle>
+        <CardHint className="mt-1 tabular">{weight ? t("progress.latest", { weight: Number(weight.weightKg), date: weight.localDate }) : t("progress.noWeight")}</CardHint>
       </Card>
       <Card>
-        <CardTitle>Trends coming in Phase 4</CardTitle>
-        <CardHint className="mt-1">Weight trend, strength per exercise, nutrition adherence and training consistency.</CardHint>
+        <CardTitle>{t("progress.comingTitle")}</CardTitle>
+        <CardHint className="mt-1">{t("progress.comingHint")}</CardHint>
       </Card>
     </Screen>
   );

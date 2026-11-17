@@ -50,7 +50,7 @@ export function ExerciseImage({ images, alt, className, animate = false, sizes =
     >
       <Image src={src} alt={alt} fill sizes={sizes} className="object-contain" unoptimized />
       {images.length > 1 ? (
-        <span className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white tabular">
+        <span className="absolute bottom-1 end-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white tabular">
           {frame + 1}/{images.length}
         </span>
       ) : null}

@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -38,6 +39,10 @@ export const exercise = pgTable("exercise", {
   /** Slugs of acceptable substitutions. */
   substitutions: text("substitutions").array().notNull().default(sql`'{}'::text[]`),
   images: text("images").array().notNull().default(sql`'{}'::text[]`),
+  /** German and Arabic name, cues and mistakes: { de: {...}, ar: {...} }. */
+  i18n: jsonb("i18n").notNull().default({}),
+  /** Holds (plank) are logged in seconds instead of reps. */
+  isTimed: boolean("is_timed").notNull().default(false),
   /** Smallest load step for progression suggestions; 0 for bodyweight/timed. */
   incrementKg: numeric("increment_kg", { precision: 5, scale: 2 }).notNull().default("2.5"),
   restSeconds: integer("rest_seconds").notNull().default(90),

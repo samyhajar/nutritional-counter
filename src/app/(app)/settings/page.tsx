@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
@@ -10,13 +11,18 @@ import { ScheduleForm } from "@/features/training/components/schedule-form";
 import { listActiveRules, listTemplates } from "@/features/training/server/queries";
 import { getAuth, requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
+import { getI18n } from "@/lib/i18n/server";
 
 import { SecurityPanel, type PasskeyRow } from "./security-panel";
 
-export const metadata: Metadata = { title: "Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("settings.title") };
+}
 
 export default async function SettingsPage() {
   const session = await requireUserPage();
+  const { t } = await getI18n();
   const profile = await getProfile(session.userId);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const today = todayLocal(timezone);
@@ -31,13 +37,19 @@ export default async function SettingsPage() {
   const prefs = (profile?.preferences ?? {}) as { rateGoal?: string };
 
   return (
-    <Screen title="Settings" subtitle={session.email}>
+    <Screen title={t("settings.title")} subtitle={session.email}>
       <Card>
-        <CardTitle>Profile</CardTitle>
+        <CardTitle>{t("settings.language")}</CardTitle>
+        <CardHint className="mt-1">{t("settings.languageHint")}</CardHint>
+        <LanguageSwitcher className="mt-3" />
+      </Card>
+
+      <Card>
+        <CardTitle>{t("settings.profile")}</CardTitle>
         <div className="mt-3">
           <ProfileForm
             intent="settings"
-            submitLabel="Save profile"
+            submitLabel={t("profile.saveProfile")}
             defaults={{
               displayName: profile?.displayName,
               heightCm: profile?.heightCm,
@@ -52,14 +64,12 @@ export default async function SettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Nutrition targets</CardTitle>
-        <CardHint className="mt-1">
-          Saving creates a new version effective from today. Past days keep the targets they had.
-        </CardHint>
+        <CardTitle>{t("settings.targets")}</CardTitle>
+        <CardHint className="mt-1">{t("settings.targetsHint")}</CardHint>
         <div className="mt-3">
           <GoalsForm
             intent="settings"
-            submitLabel="Save new targets"
+            submitLabel={t("goals.saveNew")}
             defaults={{
               kcal: goal?.kcal ?? 2400,
               proteinG: Number(goal?.proteinG ?? 130),
@@ -73,8 +83,8 @@ export default async function SettingsPage() {
           <ul className="mt-4 flex flex-col gap-1 text-[13px] text-fg-muted tabular">
             {history.map((g) => (
               <li key={g.id}>
-                From {g.effectiveFrom}: {g.kcal} kcal · P {Number(g.proteinG)} · C {Number(g.carbsG)} · F {Number(g.fatG)}
-                {g.method === "mifflin_st_jeor" ? " · estimated" : ""}
+                {t("settings.goalHistory", { date: g.effectiveFrom, kcal: g.kcal, protein: Number(g.proteinG), carbs: Number(g.carbsG), fat: Number(g.fatG) })}
+                {g.method === "mifflin_st_jeor" ? ` ${t("settings.estimated")}` : ""}
               </li>
             ))}
           </ul>
@@ -82,24 +92,18 @@ export default async function SettingsPage() {
       </Card>
 
       <Card id="schedule">
-        <CardTitle>Training week</CardTitle>
-        <CardHint className="mt-1">
-          Which workout on which day. Changes apply from today; sessions you already moved or started stay as they are.
-        </CardHint>
+        <CardTitle>{t("settings.week")}</CardTitle>
+        <CardHint className="mt-1">{t("settings.weekHint")}</CardHint>
         <div className="mt-3">
-          <ScheduleForm templates={templates.map((t) => ({ id: t.id, name: t.name, code: t.code }))} rules={rules} />
+          <ScheduleForm templates={templates.map((tp) => ({ id: tp.id, name: tp.name, code: tp.code }))} rules={rules} t={t} />
         </div>
       </Card>
 
       <SecurityPanel passkeys={passkeys} />
 
       <Card>
-        <CardTitle>About</CardTitle>
-        <CardHint className="mt-1">
-          Timezone {timezone}. Generic foods: Swiss Food Composition Database V 7.1, Federal Food Safety and Veterinary
-          Office FSVO (naehrwertdaten.ch). Branded products: Open Food Facts (ODbL). Exercise images and instructions:
-          free-exercise-db (public domain). This app tracks and educates; it is not a medical device.
-        </CardHint>
+        <CardTitle>{t("settings.about")}</CardTitle>
+        <CardHint className="mt-1">{t("settings.aboutText", { timezone })}</CardHint>
       </Card>
     </Screen>
   );

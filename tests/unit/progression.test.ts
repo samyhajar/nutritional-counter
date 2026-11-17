@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { suggestNext, type PriorSet } from "@/features/training/domain/progression";
+import { renderReason, renderSummary, suggestNext, type PriorSet } from "@/features/training/domain/progression";
+import { createT } from "@/lib/i18n/t";
 
 const set = (reps: number, weightKg: number, rir: number | null = 2, extra: Partial<PriorSet> = {}): PriorSet => ({
   setType: "working",
@@ -19,8 +20,11 @@ describe("suggestNext", () => {
     const s = suggestNext({ ...base, prior: { date: "2026-11-17", painFlag: false, sets: [set(12, 8), set(12, 8)] } });
     expect(s.kind).toBe("increase");
     expect(s.weightKg).toBe(9);
-    expect(s.summary).toBe("Last time: 2 × 12 at 8 kg (RIR 2)");
-    expect(s.reason).toContain("9 kg");
+    expect(s.summary).toEqual({ key: "suggest.lastTimeAt", sets: "2 × 12", weight: 8, rir: 2 });
+    expect(renderSummary(createT("en"), s.summary)).toBe("Last time: 2 × 12 at 8 kg (RIR 2)");
+    expect(s.reason.key).toBe("suggest.increaseWeight");
+    expect(renderReason(createT("en"), s.reason)).toContain("9 kg");
+    expect(renderReason(createT("de"), s.reason)).toContain("9 kg");
   });
 
   it("holds when reps are inside the range but not at the top", () => {
@@ -43,7 +47,8 @@ describe("suggestNext", () => {
   it("never increases after a pain flag", () => {
     const s = suggestNext({ ...base, prior: { date: "d", painFlag: true, sets: [set(12, 8), set(12, 8)] } });
     expect(s.kind).toBe("hold");
-    expect(s.reason).toMatch(/pain/i);
+    expect(s.reason.key).toBe("suggest.pain");
+    expect(renderReason(createT("en"), s.reason)).toMatch(/pain/i);
   });
 
   it("never increases during the intro phase", () => {

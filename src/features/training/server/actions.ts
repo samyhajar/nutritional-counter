@@ -390,7 +390,7 @@ export async function updateTemplateExerciseAction(formData: FormData): Promise<
   redirect(code ? `/train/plan/${code}` : "/train");
 }
 
-const addTemplateExerciseSchema = z.object({ templateId: z.string().uuid(), exerciseId: z.string().uuid() });
+const addTemplateExerciseSchema = z.object({ templateId: z.string().uuid(), exerciseId: z.string().uuid(), back: z.string().optional() });
 
 export async function addTemplateExerciseAction(formData: FormData): Promise<void> {
   const session = await requireUser();
@@ -402,12 +402,20 @@ export async function addTemplateExerciseAction(formData: FormData): Promise<voi
     .where(and(eq(workoutTemplate.id, input.templateId), eq(workoutTemplate.userId, session.userId)))
     .limit(1);
   if (!owned[0]) throw new Error("Template not found");
+  const [ex] = await db.select({ isTimed: exercise.isTimed }).from(exercise).where(eq(exercise.id, input.exerciseId)).limit(1);
+  if (!ex) throw new Error("Exercise not found");
   const siblings = await db.select({ sort: templateExercise.sort }).from(templateExercise).where(eq(templateExercise.templateId, input.templateId));
   const sort = siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0;
-  await db.insert(templateExercise).values({ templateId: input.templateId, exerciseId: input.exerciseId, sort, workingSets: 2, repMin: 10, repMax: 12 });
+  await db.insert(templateExercise).values(
+    ex.isTimed
+      ? { templateId: input.templateId, exerciseId: input.exerciseId, sort, workingSets: 3, repMin: 0, repMax: 0, timeMinSeconds: 30, timeMaxSeconds: 45 }
+      : { templateId: input.templateId, exerciseId: input.exerciseId, sort, workingSets: 2, repMin: 10, repMax: 12 },
+  );
   await db.update(workoutTemplate).set({ version: sql`${workoutTemplate.version} + 1`, updatedAt: new Date() }).where(eq(workoutTemplate.id, input.templateId));
   const code = (await db.select({ code: workoutTemplate.code }).from(workoutTemplate).where(eq(workoutTemplate.id, input.templateId)).limit(1))[0]?.code;
   revalidateTraining();
+  revalidatePath("/train/library");
+  if (input.back && input.back.startsWith("/train/library")) redirect(input.back as "/train/library");
   redirect(code ? `/train/plan/${code}` : "/train");
 }
 

@@ -4,6 +4,7 @@ import { Share, X } from "lucide-react";
 import { useState } from "react";
 
 import { useClientValue } from "@/lib/hooks/use-client-value";
+import { useI18n } from "@/lib/i18n/client";
 
 const DISMISS_KEY = "nc.installHintDismissed";
 
@@ -22,20 +23,28 @@ function shouldOffer(): boolean {
 
 /** Shown on iPhone Safari when the app is not yet on the Home Screen. */
 export function InstallHint() {
+  const { t } = useI18n();
   const offer = useClientValue(shouldOffer, false);
   const [dismissed, setDismissed] = useState(false);
   if (!offer || dismissed) return null;
+
+  // Split the sentence around the two highlighted iOS menu names.
+  const [before, afterShare = ""] = t("install.hint", { share: "\u0000", add: "\u0001" }).split("\u0000");
+  const [middle, after = ""] = afterShare.split("\u0001");
 
   return (
     <div className="flex items-start gap-3 rounded-card border border-accent/40 bg-accent-soft p-3 text-[14px]">
       <Share className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
       <p className="flex-1">
-        Add this app to your Home Screen for full-screen use and reminders: tap <strong>Share</strong>, then{" "}
-        <strong>Add to Home Screen</strong>.
+        {before}
+        <strong>{t("install.share")}</strong>
+        {middle}
+        <strong>{t("install.addToHome")}</strong>
+        {after}
       </p>
       <button
         type="button"
-        aria-label="Dismiss"
+        aria-label={t("common.dismiss")}
         className="-m-1 flex size-9 items-center justify-center rounded-full text-fg-muted"
         onClick={() => {
           try {

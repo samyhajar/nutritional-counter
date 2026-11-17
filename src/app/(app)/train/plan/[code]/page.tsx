@@ -10,20 +10,24 @@ import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { addTemplateExerciseAction, updateTemplateExerciseAction } from "@/features/training/server/actions";
 import { getTemplateByCode, listExercises } from "@/features/training/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
+import { getI18n } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/t";
 
-export const metadata: Metadata = { title: "Plan" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("plan.title") };
+}
 
 export default async function TemplatePage({ params }: PageProps<"/train/plan/[code]">) {
   const { code } = await params;
   const session = await requireUserPage();
+  const { t } = await getI18n();
   const [template, exercises] = await Promise.all([getTemplateByCode(session.userId, code), listExercises(session.userId)]);
   if (!template) notFound();
 
   return (
     <Screen title={template.name} subtitle={template.focus ?? undefined}>
-      <CardHint>
-        Sets shown are the standard plan; during the intro weeks sessions use two working sets. Changes apply to future sessions only.
-      </CardHint>
+      <CardHint>{t("plan.hint")}</CardHint>
       {template.exercises.map((te, index) => {
         const timed = te.timeMaxSeconds !== null;
         return (
@@ -34,21 +38,21 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
                 <Link href={`/train/exercise/${te.exercise.slug}`} className="font-semibold">
                   {index + 1}. {te.exercise.name}
                 </Link>
-                {te.exercise.nameDe ? <p className="text-[12px] text-fg-muted">{te.exercise.nameDe}</p> : null}
-                <p className="text-[13px] text-fg-muted">{te.exercise.primaryMuscles.join(", ")}</p>
-                {te.isMain ? <span className="mt-1 inline-block rounded-full bg-accent-soft px-2 text-[11px] font-medium text-accent">main lift</span> : null}
+                {te.exercise.name !== te.exercise.nameEn ? <p className="text-[12px] text-fg-muted">{te.exercise.nameEn}</p> : null}
+                <p className="text-[13px] text-fg-muted">{te.exercise.primaryMuscles.map((m) => t(`muscle.${m}` as MessageKey)).join(", ")}</p>
+                {te.isMain ? <span className="mt-1 inline-block rounded-full bg-accent-soft px-2 text-[11px] font-medium text-accent">{t("plan.mainLift")}</span> : null}
               </div>
             </div>
 
             <form action={updateTemplateExerciseAction} className="mt-3 grid grid-cols-[1fr_1fr_1fr_1fr_auto] items-end gap-2">
               <input type="hidden" name="id" value={te.id} />
               <input type="hidden" name="action" value="update" />
-              <NumberField name="workingSets" label="Sets" defaultValue={te.workingSets} min={1} max={10} />
-              <NumberField name="repMin" label={timed ? "Min s" : "Min reps"} defaultValue={timed ? (te.timeMinSeconds ?? 0) : te.repMin} min={0} max={100} disabled={timed} />
-              <NumberField name="repMax" label={timed ? "Max s" : "Max reps"} defaultValue={timed ? (te.timeMaxSeconds ?? 0) : te.repMax} min={0} max={100} disabled={timed} />
-              <NumberField name="restSeconds" label="Rest s" defaultValue={te.restSeconds ?? te.exercise.restSeconds} min={0} max={600} />
+              <NumberField name="workingSets" label={t("plan.sets")} defaultValue={te.workingSets} min={1} max={10} />
+              <NumberField name="repMin" label={timed ? t("plan.minSec") : t("plan.minReps")} defaultValue={timed ? (te.timeMinSeconds ?? 0) : te.repMin} min={0} max={100} disabled={timed} />
+              <NumberField name="repMax" label={timed ? t("plan.maxSec") : t("plan.maxReps")} defaultValue={timed ? (te.timeMaxSeconds ?? 0) : te.repMax} min={0} max={100} disabled={timed} />
+              <NumberField name="restSeconds" label={t("plan.restS")} defaultValue={te.restSeconds ?? te.exercise.restSeconds} min={0} max={600} />
               <Button type="submit" size="sm" variant="secondary">
-                Save
+                {t("common.save")}
               </Button>
             </form>
 
@@ -56,27 +60,37 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
               <form action={updateTemplateExerciseAction}>
                 <input type="hidden" name="id" value={te.id} />
                 <input type="hidden" name="action" value="up" />
-                <Button type="submit" size="sm" variant="ghost" disabled={index === 0}>↑ Up</Button>
+                <Button type="submit" size="sm" variant="ghost" disabled={index === 0}>
+                  {t("plan.up")}
+                </Button>
               </form>
               <form action={updateTemplateExerciseAction}>
                 <input type="hidden" name="id" value={te.id} />
                 <input type="hidden" name="action" value="down" />
-                <Button type="submit" size="sm" variant="ghost" disabled={index === template.exercises.length - 1}>↓ Down</Button>
+                <Button type="submit" size="sm" variant="ghost" disabled={index === template.exercises.length - 1}>
+                  {t("plan.down")}
+                </Button>
               </form>
               <form action={updateTemplateExerciseAction} className="flex items-center gap-1">
                 <input type="hidden" name="id" value={te.id} />
                 <input type="hidden" name="action" value="replace" />
-                <Select name="exerciseId" aria-label={`Replace ${te.exercise.name}`} defaultValue={te.exerciseId} className="min-h-9 text-[13px]">
+                <Select name="exerciseId" aria-label={t("plan.replaceLabel", { name: te.exercise.name })} defaultValue={te.exerciseId} className="min-h-9 text-[13px]">
                   {exercises.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name}</option>
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
                   ))}
                 </Select>
-                <Button type="submit" size="sm" variant="ghost">Replace</Button>
+                <Button type="submit" size="sm" variant="ghost">
+                  {t("plan.replace")}
+                </Button>
               </form>
               <form action={updateTemplateExerciseAction}>
                 <input type="hidden" name="id" value={te.id} />
                 <input type="hidden" name="action" value="remove" />
-                <Button type="submit" size="sm" variant="ghost" className="text-danger">Remove</Button>
+                <Button type="submit" size="sm" variant="ghost" className="text-danger">
+                  {t("plan.remove")}
+                </Button>
               </form>
             </div>
           </Card>
@@ -84,16 +98,23 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
       })}
 
       <Card>
-        <CardTitle>Add an exercise</CardTitle>
+        <CardTitle>{t("plan.addExercise")}</CardTitle>
         <form action={addTemplateExerciseAction} className="mt-2 flex gap-2">
           <input type="hidden" name="templateId" value={template.id} />
-          <Select name="exerciseId" aria-label="Exercise to add" className="flex-1">
+          <Select name="exerciseId" aria-label={t("plan.exerciseToAdd")} className="flex-1">
             {exercises.map((e) => (
-              <option key={e.id} value={e.id}>{e.name}</option>
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
             ))}
           </Select>
-          <Button type="submit" variant="secondary">Add</Button>
+          <Button type="submit" variant="secondary">
+            {t("common.add")}
+          </Button>
         </form>
+        <Link href="/train/library" className="mt-3 block text-[13px] text-accent">
+          {t("train.library")} →
+        </Link>
       </Card>
     </Screen>
   );

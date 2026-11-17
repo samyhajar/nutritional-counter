@@ -8,11 +8,16 @@ import { ageFromBirthDate, estimateGoals, type RateGoal } from "@/features/profi
 import { getLatestWeight, getProfile } from "@/features/profile/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Your targets" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("onboarding.goalsTitle") };
+}
 
 export default async function OnboardingGoalsPage() {
   const session = await requireUserPage();
+  const { t } = await getI18n();
   const [profile, weight] = await Promise.all([getProfile(session.userId), getLatestWeight(session.userId)]);
   if (!profile?.heightCm || !profile.birthDate || !profile.sexForFormula || !profile.activityLevel || !weight?.weightKg) {
     redirect("/onboarding");
@@ -26,38 +31,34 @@ export default async function OnboardingGoalsPage() {
     sex: profile.sexForFormula,
     activity: profile.activityLevel,
     rate: prefs.rateGoal ?? "recomposition",
-    proteinPerKg: 130 / Number(weight.weightKg), // owner's stated starting protein goal
+    proteinPerKg: 130 / Number(weight.weightKg), // starting protein goal
   });
+  const adjustment = estimate.kcal - estimate.maintenanceKcal;
 
   return (
     <>
       <div>
-        <p className="text-[13px] font-medium uppercase tracking-wide text-accent">Step 2 of 2</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Daily targets</h1>
-        <p className="mt-2 text-[15px] text-fg-muted">
-          These are estimates from the Mifflin-St Jeor equation, not measurements. Adjust them after
-          two to three weeks based on how your weight actually trends.
-        </p>
+        <p className="text-[13px] font-medium uppercase tracking-wide text-accent">{t("onboarding.step2")}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t("onboarding.goalsTitle")}</h1>
+        <p className="mt-2 text-[15px] text-fg-muted">{t("onboarding.goalsIntro")}</p>
       </div>
 
       <Card>
-        <CardTitle>How we got here</CardTitle>
+        <CardTitle>{t("onboarding.howTitle")}</CardTitle>
         <CardHint className="mt-1 tabular">
-          Resting energy ≈ {estimate.bmrKcal} kcal · with activity ≈ {estimate.maintenanceKcal} kcal ·
-          pace adjustment {estimate.kcal - estimate.maintenanceKcal >= 0 ? "+" : ""}
-          {estimate.kcal - estimate.maintenanceKcal} kcal
+          {t("onboarding.howLine", { bmr: estimate.bmrKcal, maintenance: estimate.maintenanceKcal, adjustment: `${adjustment >= 0 ? "+" : ""}${adjustment}` })}
         </CardHint>
         <CardHint className="mt-1">
-          Protein defaults to 130 g; fat to about 0.8 g per kg; carbohydrates fill the rest.{" "}
+          {t("onboarding.howProtein")}{" "}
           <Link href="/onboarding" className="underline">
-            Change inputs
+            {t("onboarding.changeInputs")}
           </Link>
         </CardHint>
       </Card>
 
       <GoalsForm
         intent="onboarding"
-        submitLabel="Save targets and start"
+        submitLabel={t("onboarding.saveAndStart")}
         defaults={{
           kcal: estimate.kcal,
           proteinG: estimate.proteinG,

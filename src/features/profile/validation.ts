@@ -13,11 +13,11 @@ const optionalNumber = (min: number, max: number) =>
 export const profileInputSchema = z.object({
   intent: z.enum(["onboarding", "settings"]).default("settings"),
   displayName: z.string().trim().max(60).optional().or(z.literal("")),
-  heightCm: z.coerce.number().min(100, "Height must be at least 100 cm").max(250),
+  heightCm: z.coerce.number().min(100, "validation.heightMin").max(250),
   birthDate: z
     .string()
-    .refine(isLocalDate, "Enter a valid date")
-    .refine((d) => d < new Date().toISOString().slice(0, 10), "Birth date must be in the past"),
+    .refine(isLocalDate, "validation.validDate")
+    .refine((d) => d < new Date().toISOString().slice(0, 10), "validation.birthPast"),
   sexForFormula: z.enum(["female", "male"]),
   activityLevel: z.enum(["sedentary", "light", "moderate", "active"]),
   rateGoal: z.enum(RATE_GOALS),
@@ -28,7 +28,7 @@ export type ProfileInput = z.infer<typeof profileInputSchema>;
 
 export const goalInputSchema = z.object({
   intent: z.enum(["onboarding", "settings"]).default("settings"),
-  kcal: z.coerce.number().int().min(800, "Too low to be safe").max(8000),
+  kcal: z.coerce.number().int().min(800, "validation.kcalLow").max(8000),
   proteinG: z.coerce.number().min(0).max(500),
   carbsG: z.coerce.number().min(0).max(1500),
   fatG: z.coerce.number().min(0).max(500),

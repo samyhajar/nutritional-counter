@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { isRegistrationOpen } from "@/lib/auth/sign-up";
+import { getI18n } from "@/lib/i18n/server";
 
 import { RegisterForm } from "./register-form";
 
-export const metadata: Metadata = { title: "Create account" };
 export const dynamic = "force-dynamic";
 
-export default function RegisterPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("register.title") };
+}
+
+export default async function RegisterPage() {
+  const { t } = await getI18n();
   const open = isRegistrationOpen();
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-5 pt-safe pb-safe">
@@ -17,18 +24,17 @@ export default function RegisterPage() {
           <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft">
             <span className="block size-7 rounded-full border-[5px] border-accent" aria-hidden />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
-          <p className="text-center text-[15px] text-fg-muted">
-            {open ? "You need the invite code from the person who runs this app." : "Registration is closed. Ask the person who runs this app for an invite."}
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("register.title")}</h1>
+          <p className="text-center text-[15px] text-fg-muted">{open ? t("register.needCode") : t("register.closed")}</p>
         </div>
         {open ? <RegisterForm /> : null}
         <p className="mt-6 text-center text-[14px] text-fg-muted">
-          Already have an account?{" "}
+          {t("auth.haveAccount")}{" "}
           <Link href="/login" className="text-accent underline">
-            Sign in
+            {t("auth.signIn")}
           </Link>
         </p>
+        <LanguageSwitcher className="mt-8" />
       </div>
     </main>
   );

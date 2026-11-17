@@ -6,8 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHint } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils/cn";
 
+import { renderReason, renderSummary } from "../domain/progression";
 import type { SessionDetail, SessionExerciseDetail } from "../server/queries";
 import { deleteSetAction, saveSetAction, updateSessionExerciseAction, abandonWorkoutAction, finishWorkoutAction } from "../server/actions";
 import { ExerciseImage } from "./exercise-image";
@@ -82,6 +84,7 @@ function buildRows(ex: SessionExerciseDetail): SetRow[] {
 }
 
 export function WorkoutSessionView({ session, exerciseOptions }: Props) {
+  const { t } = useI18n();
   const finished = session.status !== "active";
   const timerRef = useRef<RestTimerHandle | null>(null);
   const registerTimer = useCallback((h: RestTimerHandle) => {
@@ -126,21 +129,15 @@ export function WorkoutSessionView({ session, exerciseOptions }: Props) {
     <div className="flex flex-col gap-4">
       <div className="sticky top-[calc(env(safe-area-inset-top)+3.9rem)] z-20 -mx-4 bg-bg/95 px-4 py-2 backdrop-blur">
         <div className="flex items-center justify-between text-[13px] text-fg-muted tabular">
-          <span>{finished ? `Finished · ${session.localDate}` : `Elapsed ${Math.floor(elapsed / 60)}:${(elapsed % 60).toString().padStart(2, "0")}`}</span>
-          <span>
-            {totals.done}/{totals.target} working sets
-          </span>
+          <span>{finished ? t("session.finished", { date: session.localDate }) : t("session.elapsed", { time: `${Math.floor(elapsed / 60)}:${(elapsed % 60).toString().padStart(2, "0")}` })}</span>
+          <span>{t("session.workingSets", { done: totals.done, target: totals.target })}</span>
         </div>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ring-track">
           <div className="h-full bg-accent transition-[width]" style={{ width: `${totals.target ? Math.round((totals.done / totals.target) * 100) : 0}%` }} />
         </div>
       </div>
 
-      {session.introPhase ? (
-        <p className="rounded-control bg-accent-soft px-3 py-2 text-[13px]">
-          Intro weeks: two working sets per exercise, 2–3 reps in reserve. Loads are not pushed yet.
-        </p>
-      ) : null}
+      {session.introPhase ? <p className="rounded-control bg-accent-soft px-3 py-2 text-[13px]">{t("session.intro")}</p> : null}
 
       {session.exercises.map((ex) => (
         <ExerciseCard
@@ -158,26 +155,32 @@ export function WorkoutSessionView({ session, exerciseOptions }: Props) {
           <form action={finishWorkoutAction} className="flex flex-col gap-3">
             <input type="hidden" name="sessionId" value={session.id} />
             <label htmlFor="notes" className="text-[13px] font-medium text-fg-muted">
-              Session notes (optional)
+              {t("session.notesOptional")}
             </label>
-            <textarea id="notes" name="notes" rows={2} className="rounded-control border border-border bg-surface-raised px-3 py-2 text-base" placeholder="Energy, sleep, anything to remember next time" />
+            <textarea id="notes" name="notes" rows={2} className="rounded-control border border-border bg-surface-raised px-3 py-2 text-base" placeholder={t("session.notesPlaceholder")} />
             <Button type="submit" size="lg" full>
-              Finish workout
+              {t("session.finish")}
             </Button>
           </form>
-          <form action={abandonWorkoutAction} className="mt-2" onSubmit={(e) => { if (!confirm("Discard this session? Logged sets are kept in history as abandoned.")) e.preventDefault(); }}>
+          <form
+            action={abandonWorkoutAction}
+            className="mt-2"
+            onSubmit={(e) => {
+              if (!confirm(t("session.discardConfirm"))) e.preventDefault();
+            }}
+          >
             <input type="hidden" name="sessionId" value={session.id} />
             <Button type="submit" variant="ghost" full className="text-danger">
-              Discard session
+              {t("session.discard")}
             </Button>
           </form>
         </Card>
       ) : (
         <Card>
           <CardHint>
-            {session.notes ? <>Notes: {session.notes}</> : "Edits to sets are saved immediately."}{" "}
+            {session.notes ? t("session.notes", { notes: session.notes }) : t("session.editsSaved")}{" "}
             <Link href="/train/history" className="text-accent underline">
-              History
+              {t("session.history")}
             </Link>
           </CardHint>
         </Card>
@@ -197,6 +200,7 @@ interface ExerciseCardProps {
 }
 
 function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: ExerciseCardProps) {
+  const { t } = useI18n();
   const timed = ex.timeMaxSeconds !== null && ex.timeMaxSeconds > 0;
   const [rows, setRows] = useState<SetRow[]>(() => buildRows(ex));
   const [showGuide, setShowGuide] = useState(false);
@@ -272,6 +276,9 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
   }
 
   const suggestionTone = ex.suggestion.kind === "increase" ? "text-accent" : ex.suggestion.kind === "reduce" ? "text-warn" : "text-fg-muted";
+  const target = timed
+    ? t("session.targetTime", { sets: ex.targetSets, min: ex.timeMinSeconds ?? 0, max: ex.timeMaxSeconds ?? 0, rest: ex.restSeconds })
+    : t("session.targetReps", { sets: ex.targetSets, min: ex.repMin, max: ex.repMax, rest: ex.restSeconds });
 
   return (
     <Card className={cn(skipped && "opacity-60")}>
@@ -281,48 +288,46 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
           <Link href={`/train/exercise/${ex.exercise.slug}`} className="block text-[16px] font-semibold leading-tight">
             {ex.exercise.name}
           </Link>
-          {ex.exercise.nameDe ? <p className="text-[12px] text-fg-muted">{ex.exercise.nameDe}</p> : null}
-          {ex.substitutedFor ? <p className="text-[12px] text-warn">Substitute for {ex.substitutedFor.name}</p> : null}
-          <p className="mt-1 text-[13px] tabular">
-            {ex.targetSets} × {timed ? `${ex.timeMinSeconds}–${ex.timeMaxSeconds} s` : `${ex.repMin}–${ex.repMax} reps`} · rest {ex.restSeconds} s
-          </p>
+          {ex.exercise.name !== ex.exercise.nameEn ? <p className="text-[12px] text-fg-muted">{ex.exercise.nameEn}</p> : ex.exercise.nameDe ? <p className="text-[12px] text-fg-muted">{ex.exercise.nameDe}</p> : null}
+          {ex.substitutedFor ? <p className="text-[12px] text-warn">{t("session.substituteFor", { name: ex.substitutedFor.name })}</p> : null}
+          <p className="mt-1 text-[13px] tabular">{target}</p>
           <p className={cn("mt-1 text-[13px]", suggestionTone)}>
-            <span className="font-medium">{ex.suggestion.summary}</span>
+            <span className="font-medium">{renderSummary(t, ex.suggestion.summary)}</span>
           </p>
         </div>
       </div>
 
       <p className="mt-2 text-[13px] text-fg-muted">
-        <span className="font-medium text-fg">Suggestion:</span> {ex.suggestion.reason}
+        <span className="font-medium text-fg">{t("session.suggestion")}</span> {renderReason(t, ex.suggestion.reason)}
       </p>
 
       <button type="button" className="mt-2 flex min-h-9 items-center gap-1 text-[13px] text-accent" onClick={() => setShowGuide((s) => !s)} aria-expanded={showGuide}>
-        <ChevronDown className={cn("size-4 transition-transform", showGuide && "rotate-180")} aria-hidden /> Technique cues
+        <ChevronDown className={cn("size-4 transition-transform", showGuide && "rotate-180")} aria-hidden /> {t("session.cues")}
       </button>
       {showGuide ? (
-        <ul className="mb-2 list-disc space-y-1 pl-5 text-[13px] text-fg-muted">
+        <ul className="mb-2 list-disc space-y-1 ps-5 text-[13px] text-fg-muted">
           {ex.exercise.cues.map((c) => (
             <li key={c}>{c}</li>
           ))}
-          {ex.exercise.mistakes.length ? <li className="text-warn">Avoid: {ex.exercise.mistakes.join(" ")}</li> : null}
+          {ex.exercise.mistakes.length ? <li className="text-warn">{t("session.avoid", { text: ex.exercise.mistakes.join(" ") })}</li> : null}
         </ul>
       ) : null}
 
       {!skipped ? (
         <div className="mt-2 overflow-hidden rounded-control border border-border">
           <div className="grid grid-cols-[2.25rem_1fr_1fr_3.25rem_3rem] items-center gap-1 bg-surface-raised px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-fg-muted">
-            <span>Set</span>
-            <span>{timed ? "—" : "kg"}</span>
-            <span>{timed ? "sec" : "reps"}</span>
+            <span>{t("session.set")}</span>
+            <span>{timed ? "—" : t("unit.kg")}</span>
+            <span>{timed ? t("session.sec") : t("unit.reps")}</span>
             <span>RIR</span>
-            <span className="sr-only">Done</span>
+            <span className="sr-only">{t("session.done")}</span>
           </div>
           {rows.map((row, i) => (
             <div key={row.clientId} className={cn("grid grid-cols-[2.25rem_1fr_1fr_3.25rem_3rem] items-center gap-1 border-t border-border px-2 py-1.5", row.completed && "bg-accent-soft/50")}>
               <button
                 type="button"
                 className={cn("min-h-9 rounded-md text-[12px] font-semibold tabular", row.setType === "warmup" ? "bg-warn/20 text-warn" : "text-fg-muted")}
-                title="Tap to toggle warm-up"
+                title={t("session.toggleWarmup")}
                 onClick={() => {
                   const setType = row.setType === "warmup" ? "working" : "warmup";
                   update(i, { setType });
@@ -334,13 +339,13 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
               {timed ? (
                 <span className="text-center text-[13px] text-fg-muted">—</span>
               ) : (
-                <NumberInput value={row.weight} step={0.5} ariaLabel={`Set ${row.setIndex} weight`} onChange={(v) => update(i, { weight: v, status: row.persisted ? "idle" : row.status })} onBlur={() => row.persisted && persist(i, row.completed)} />
+                <NumberInput value={row.weight} step={0.5} ariaLabel={t("session.setWeight", { n: row.setIndex })} onChange={(v) => update(i, { weight: v, status: row.persisted ? "idle" : row.status })} onBlur={() => row.persisted && persist(i, row.completed)} />
               )}
-              <NumberInput value={row.value} step={1} ariaLabel={`Set ${row.setIndex} ${timed ? "seconds" : "reps"}`} onChange={(v) => update(i, { value: v, status: row.persisted ? "idle" : row.status })} onBlur={() => row.persisted && persist(i, row.completed)} />
-              <NumberInput value={row.rir} step={1} ariaLabel={`Set ${row.setIndex} reps in reserve`} placeholder="–" onChange={(v) => update(i, { rir: v })} onBlur={() => row.persisted && persist(i, row.completed)} />
+              <NumberInput value={row.value} step={1} ariaLabel={timed ? t("session.setSeconds", { n: row.setIndex }) : t("session.setReps", { n: row.setIndex })} onChange={(v) => update(i, { value: v, status: row.persisted ? "idle" : row.status })} onBlur={() => row.persisted && persist(i, row.completed)} />
+              <NumberInput value={row.rir} step={1} ariaLabel={t("session.setRir", { n: row.setIndex })} placeholder="–" onChange={(v) => update(i, { rir: v })} onBlur={() => row.persisted && persist(i, row.completed)} />
               <button
                 type="button"
-                aria-label={row.completed ? `Mark set ${row.setIndex} incomplete` : `Complete set ${row.setIndex}`}
+                aria-label={row.completed ? t("session.markIncomplete", { n: row.setIndex }) : t("session.completeSet", { n: row.setIndex })}
                 className={cn(
                   "flex min-h-11 items-center justify-center rounded-control border transition-colors",
                   row.completed ? "border-accent bg-accent text-accent-fg" : "border-border text-fg-muted",
@@ -351,36 +356,52 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
               >
                 {row.status === "saving" ? <RefreshCw className="size-4 animate-spin" aria-hidden /> : row.status === "error" ? <AlertTriangle className="size-4" aria-hidden /> : <Check className="size-5" aria-hidden />}
               </button>
-              {row.status === "error" ? <p className="col-span-5 text-[12px] text-danger">Not saved. Tap ✓ to retry.</p> : null}
+              {row.status === "error" ? <p className="col-span-5 text-[12px] text-danger">{t("session.notSaved")}</p> : null}
             </div>
           ))}
           <div className="flex items-center justify-between border-t border-border px-2 py-1">
             <button type="button" className="flex min-h-9 items-center gap-1 px-1 text-[13px] text-fg-muted" onClick={removeLast} disabled={rows.length <= 1}>
-              <Minus className="size-4" aria-hidden /> Remove set
+              <Minus className="size-4" aria-hidden /> {t("session.removeSet")}
             </button>
             <button type="button" className="flex min-h-9 items-center gap-1 px-1 text-[13px] text-accent" onClick={addRow}>
-              <Plus className="size-4" aria-hidden /> Add set
+              <Plus className="size-4" aria-hidden /> {t("session.addSet")}
             </button>
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-[13px] text-fg-muted">Skipped this session.</p>
+        <p className="mt-2 text-[13px] text-fg-muted">{t("session.skippedThis")}</p>
       )}
 
       <div className="mt-2 flex flex-wrap gap-2 text-[13px]">
-        <button type="button" className={cn("min-h-9 rounded-full border px-3", skipped ? "border-accent text-accent" : "border-border text-fg-muted")} onClick={() => { const v = !skipped; setSkipped(v); void patchExercise({ skipped: v }); }}>
-          {skipped ? "Unskip" : "Skip"}
+        <button
+          type="button"
+          className={cn("min-h-9 rounded-full border px-3", skipped ? "border-accent text-accent" : "border-border text-fg-muted")}
+          onClick={() => {
+            const v = !skipped;
+            setSkipped(v);
+            void patchExercise({ skipped: v });
+          }}
+        >
+          {skipped ? t("session.unskip") : t("session.skip")}
         </button>
-        <button type="button" className={cn("min-h-9 rounded-full border px-3", pain ? "border-danger text-danger" : "border-border text-fg-muted")} onClick={() => { const v = !pain; setPain(v); void patchExercise({ painFlag: v }); }}>
-          {pain ? "Pain flagged" : "Flag pain"}
+        <button
+          type="button"
+          className={cn("min-h-9 rounded-full border px-3", pain ? "border-danger text-danger" : "border-border text-fg-muted")}
+          onClick={() => {
+            const v = !pain;
+            setPain(v);
+            void patchExercise({ painFlag: v });
+          }}
+        >
+          {pain ? t("session.painFlagged") : t("session.flagPain")}
         </button>
         <button type="button" className="min-h-9 rounded-full border border-border px-3 text-fg-muted" onClick={() => setSubstituting((s) => !s)}>
-          Substitute
+          {t("session.substitute")}
         </button>
       </div>
       {substituting ? (
         <select
-          aria-label="Substitute exercise"
+          aria-label={t("session.substituteLabel")}
           className="mt-2 min-h-11 w-full rounded-control border border-border bg-surface-raised px-3 text-base"
           defaultValue=""
           onChange={async (e) => {
@@ -389,7 +410,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
             window.location.reload();
           }}
         >
-          <option value="">Choose a replacement…</option>
+          <option value="">{t("session.chooseReplacement")}</option>
           {[...ex.exercise.substitutions.map((slug) => exerciseOptions.find((o) => o.slug === slug)).filter((o): o is ExerciseOption => Boolean(o)), ...exerciseOptions.filter((o) => !ex.exercise.substitutions.includes(o.slug) && o.id !== ex.exercise.id)].map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -398,9 +419,9 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
         </select>
       ) : null}
       <input
-        aria-label={`Notes for ${ex.exercise.name}`}
+        aria-label={t("session.notesFor", { name: ex.exercise.name })}
         className="mt-2 min-h-9 w-full rounded-control border border-border bg-surface-raised px-3 text-[14px]"
-        placeholder="Note (seat position, machine number…)"
+        placeholder={t("session.notePlaceholder")}
         value={note}
         onChange={(e) => setNote(e.target.value)}
         onBlur={() => patchExercise({ notes: note || "" })}

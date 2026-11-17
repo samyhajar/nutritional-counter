@@ -7,6 +7,14 @@ import { NextResponse, type NextRequest } from "next/server";
  * action and route handler performs its own check via requireUser().
  */
 export function proxy(request: NextRequest) {
+  // Server actions (POST with a Next-Action header) must reach their page: a redirect
+  // would hand the client HTML instead of the action result. The actions check the
+  // session themselves via requireUser().
+  if (request.headers.has("next-action")) {
+    const passthrough = NextResponse.next();
+    passthrough.headers.set("Cache-Control", "private, no-store");
+    return passthrough;
+  }
   const hasSessionCookie = Boolean(getSessionCookie(request, { cookiePrefix: "nc" }));
   const { pathname } = request.nextUrl;
   const isPublicRoute = pathname === "/login" || pathname === "/register";

@@ -58,7 +58,7 @@ export async function saveProfileAction(_prev: ActionState, formData: FormData):
   if (input.intent === "onboarding") redirect("/onboarding/goals");
   revalidatePath("/settings");
   revalidatePath("/today");
-  return { ok: true, message: "Profile saved." };
+  return { ok: true, message: "profile.saved" };
 }
 
 export async function saveGoalsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -78,7 +78,7 @@ export async function saveGoalsAction(_prev: ActionState, formData: FormData): P
 
   const db = getDb();
   const prof = await db.select({ timezone: profile.timezone }).from(profile).where(eq(profile.userId, session.userId)).limit(1);
-  if (!prof[0]) return { ok: false, message: "Complete your profile first." };
+  if (!prof[0]) return { ok: false, message: "goals.completeProfileFirst" };
   const today = todayLocal(prof[0].timezone);
 
   await db.batch([
@@ -102,6 +102,6 @@ export async function saveGoalsAction(_prev: ActionState, formData: FormData): P
   if (input.intent === "onboarding") redirect("/today");
   revalidatePath("/settings");
   revalidatePath("/today");
-  return { ok: true, message: "Goals saved. They apply from today; earlier days keep their previous targets." };
+  return { ok: true, message: "goals.saved" };
 }
 

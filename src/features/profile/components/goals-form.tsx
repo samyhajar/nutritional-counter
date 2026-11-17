@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { initialActionState } from "@/features/profile/action-state";
 import { saveGoalsAction } from "@/features/profile/server/actions";
+import { useI18n } from "@/lib/i18n/client";
 
 export interface GoalsFormDefaults {
   kcal: number;
@@ -23,6 +24,7 @@ interface GoalsFormProps {
 }
 
 export function GoalsForm({ intent, defaults, submitLabel }: GoalsFormProps) {
+  const { t, tr } = useI18n();
   const [state, action, pending] = useActionState(saveGoalsAction, initialActionState);
   const errors = state.errors ?? {};
   const [values, setValues] = useState({
@@ -43,42 +45,37 @@ export function GoalsForm({ intent, defaults, submitLabel }: GoalsFormProps) {
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="method" value={defaults.method} />
-      {defaults.estimateInputs ? (
-        <input type="hidden" name="estimateInputs" value={JSON.stringify(defaults.estimateInputs)} />
-      ) : null}
+      {defaults.estimateInputs ? <input type="hidden" name="estimateInputs" value={JSON.stringify(defaults.estimateInputs)} /> : null}
 
-      <Field label="Energy (kcal/day)" htmlFor="kcal" error={errors.kcal}>
+      <Field label={t("goals.energy")} htmlFor="kcal" error={tr(errors.kcal)}>
         <Input id="kcal" name="kcal" type="number" inputMode="numeric" step={10} min={800} max={8000} required value={values.kcal} onChange={(e) => update("kcal", e.target.value)} className="tabular" />
       </Field>
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Protein (g)" htmlFor="proteinG" error={errors.proteinG}>
+        <Field label={t("goals.protein")} htmlFor="proteinG" error={tr(errors.proteinG)}>
           <Input id="proteinG" name="proteinG" type="number" inputMode="decimal" step={1} min={0} max={500} required value={values.proteinG} onChange={(e) => update("proteinG", e.target.value)} className="tabular" />
         </Field>
-        <Field label="Carbs (g)" htmlFor="carbsG" error={errors.carbsG}>
+        <Field label={t("goals.carbs")} htmlFor="carbsG" error={tr(errors.carbsG)}>
           <Input id="carbsG" name="carbsG" type="number" inputMode="decimal" step={1} min={0} max={1500} required value={values.carbsG} onChange={(e) => update("carbsG", e.target.value)} className="tabular" />
         </Field>
-        <Field label="Fat (g)" htmlFor="fatG" error={errors.fatG}>
+        <Field label={t("goals.fat")} htmlFor="fatG" error={tr(errors.fatG)}>
           <Input id="fatG" name="fatG" type="number" inputMode="decimal" step={1} min={0} max={500} required value={values.fatG} onChange={(e) => update("fatG", e.target.value)} className="tabular" />
         </Field>
       </div>
 
       <p className="text-[13px] text-fg-muted tabular">
-        Macros add up to ≈ {Math.round(macroKcal)} kcal using 4/4/9
-        {Math.abs(diff) > 50 ? (
-          <>
-            , which is {Math.abs(diff)} kcal {diff > 0 ? "above" : "below"} your energy target. That is fine as a rough
-            plan; label calories rarely match 4/4/9 exactly.
-          </>
-        ) : (
-          "."
-        )}
+        {t("goals.sum", { kcal: Math.round(macroKcal) })}
+        {Math.abs(diff) > 50 ? t("goals.sumDiff", { diff: Math.abs(diff), direction: diff > 0 ? t("goals.above") : t("goals.below") }) : "."}
       </p>
 
-      {state.message && !state.errors ? <p className="text-[13px] text-accent">{state.message}</p> : null}
-      {state.message && state.errors ? <p role="alert" className="text-[13px] text-danger">{state.message}</p> : null}
+      {state.message && !state.errors ? <p className="text-[13px] text-accent">{tr(state.message)}</p> : null}
+      {state.message && state.errors ? (
+        <p role="alert" className="text-[13px] text-danger">
+          {tr(state.message)}
+        </p>
+      ) : null}
 
       <Button type="submit" size="lg" full disabled={pending}>
-        {pending ? "Saving…" : submitLabel}
+        {pending ? t("common.saving") : submitLabel}
       </Button>
     </form>
   );

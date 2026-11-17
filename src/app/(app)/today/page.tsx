@@ -19,19 +19,17 @@ import { startWorkoutAction } from "@/features/training/server/actions";
 import { ensurePlanned, getActiveSession, getPlannedRange, getTemplateById } from "@/features/training/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays, todayLocal } from "@/lib/dates/local-date";
+import { getI18n } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils/cn";
 
-export const metadata: Metadata = { title: "Today" };
-
-function greetingFor(hour: number): string {
-  if (hour < 5) return "Still up";
-  if (hour < 11) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.today") };
 }
 
 export default async function TodayPage() {
   const session = await requireUserPage();
+  const { t, dateLocale } = await getI18n();
   const profile = await getProfile(session.userId);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const now = new TZDate(new Date(), timezone);
@@ -49,25 +47,32 @@ export default async function TodayPage() {
   const next = week.find((p) => p.plannedDate > today && p.status !== "skipped" && p.status !== "completed");
   const template = todays ? await getTemplateById(session.userId, todays.templateId) : null;
   const name = profile?.displayName || session.name;
+  const hour = now.getHours();
+  const greeting = hour < 5 ? t("today.stillUp") : hour < 11 ? t("today.morning") : hour < 17 ? t("today.afternoon") : t("today.evening");
 
   return (
-    <Screen title={`${greetingFor(now.getHours())}${name ? `, ${name}` : ""}`} subtitle={format(now, "EEEE, d MMMM")}>
+    <Screen title={`${greeting}${name ? `, ${name}` : ""}`} subtitle={format(now, "EEEE, d MMMM", { locale: dateLocale })}>
       <InstallHint />
 
       {/* Training */}
       {active ? (
         <Card className="border-accent/60 bg-accent-soft/40">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">In progress</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">{t("today.inProgress")}</p>
           <CardTitle className="mt-1 text-xl">{active.templateName}</CardTitle>
           <Link href={`/train/session/${active.id}`} className="mt-3 block">
-            <Button size="lg" full>Continue workout</Button>
+            <Button size="lg" full>
+              {t("today.continueWorkout")}
+            </Button>
           </Link>
         </Card>
       ) : todays && template ? (
         <Card className="border-accent/60">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">{todays.status === "completed" ? "Done today" : "Today"}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">{todays.status === "completed" ? t("today.doneToday") : t("today.today")}</p>
           <CardTitle className="mt-1 text-xl">{template.name}</CardTitle>
-          <CardHint className="mt-0.5">{template.focus}{todays.plannedTime ? ` · around ${todays.plannedTime.slice(0, 5)}` : ""}</CardHint>
+          <CardHint className="mt-0.5">
+            {template.focus}
+            {todays.plannedTime ? ` · ${t("today.around", { time: todays.plannedTime.slice(0, 5) })}` : ""}
+          </CardHint>
           <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
             {template.exercises.map((e) => (
               <li key={e.id} className="w-20 shrink-0">
@@ -78,26 +83,34 @@ export default async function TodayPage() {
           </ul>
           {todays.status === "completed" ? (
             <CardHint className="mt-2 text-accent">
-              Session completed.{" "}
-              {todays.session ? <Link href={`/train/session/${todays.session.id}`} className="underline">Review</Link> : null}
+              {t("today.sessionCompleted")}{" "}
+              {todays.session ? (
+                <Link href={`/train/session/${todays.session.id}`} className="underline">
+                  {t("today.review")}
+                </Link>
+              ) : null}
             </CardHint>
           ) : (
             <form action={startWorkoutAction} className="mt-3 flex gap-2">
               <input type="hidden" name="plannedWorkoutId" value={todays.id} />
-              <Button type="submit" size="lg" className="flex-1">Start workout</Button>
-              <Link href={`/train/planned/${todays.id}`} className="flex min-h-13 items-center rounded-control border border-border px-4 text-[15px] font-semibold">Move</Link>
+              <Button type="submit" size="lg" className="flex-1">
+                {t("today.startWorkout")}
+              </Button>
+              <Link href={`/train/planned/${todays.id}`} className="flex min-h-13 items-center rounded-control border border-border px-4 text-[15px] font-semibold">
+                {t("today.move")}
+              </Link>
             </form>
           )}
         </Card>
       ) : (
         <Card>
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-fg-muted">Rest day</p>
-          <CardTitle className="mt-1 text-xl">Recover</CardTitle>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-fg-muted">{t("today.restDay")}</p>
+          <CardTitle className="mt-1 text-xl">{t("today.recover")}</CardTitle>
           <CardHint className="mt-0.5">
-            {next ? `Next: ${next.template.name} on ${format(new Date(`${next.plannedDate}T12:00:00`), "EEEE")}.` : "Nothing scheduled this week."}
+            {next ? t("today.next", { name: next.template.name, day: format(new Date(`${next.plannedDate}T12:00:00`), "EEEE", { locale: dateLocale }) }) : t("today.nothingScheduled")}
           </CardHint>
           <Link href="/train" className="mt-3 flex items-center gap-1 text-[14px] text-accent">
-            See the plan <ChevronRight className="size-4" aria-hidden />
+            {t("today.seePlan")} <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
           </Link>
         </Card>
       )}
@@ -112,8 +125,8 @@ export default async function TodayPage() {
             const main = items[0];
             return (
               <li key={date} className={cn("rounded-control py-1", isToday && "bg-accent-soft")}>
-                <p className="text-[10px] font-medium uppercase text-fg-muted">{format(d, "EEEEE")}</p>
-                <p className={cn("text-[15px] font-semibold tabular", isToday && "text-accent")}>{format(d, "d")}</p>
+                <p className="text-[10px] font-medium uppercase text-fg-muted">{format(d, "EEEEE", { locale: dateLocale })}</p>
+                <p className={cn("text-[15px] font-semibold tabular", isToday && "text-accent")}>{format(d, "d", { locale: dateLocale })}</p>
                 <p className={cn("mt-0.5 text-[10px] leading-tight", main?.status === "completed" ? "text-accent" : main?.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
                   {main ? shortName(main.template.name) : "–"}
                 </p>
@@ -126,22 +139,22 @@ export default async function TodayPage() {
       {/* Nutrition */}
       <Card>
         <div className="flex items-baseline justify-between">
-          <CardTitle>Nutrition</CardTitle>
-          <Link href={`/food?date=${today}`} className="text-[13px] text-accent">Diary</Link>
+          <CardTitle>{t("today.nutrition")}</CardTitle>
+          <Link href={`/food?date=${today}`} className="text-[13px] text-accent">
+            {t("today.diary")}
+          </Link>
         </div>
         <div className="mt-3">
           <MacroSummary protein={day.protein} kcal={day.kcal} carbs={day.carbs} fat={day.fat} incomplete={day.totals.incomplete} />
         </div>
         <CardHint className="mt-3">
-          {day.entries.length === 0
-            ? "Nothing logged yet today."
-            : day.protein && day.protein.remaining > 0
-              ? `${Math.round(day.protein.remaining)} g protein to go.`
-              : "Protein target reached."}
+          {day.entries.length === 0 ? t("today.nothingLogged") : day.protein && day.protein.remaining > 0 ? t("today.proteinToGo", { grams: Math.round(day.protein.remaining) }) : t("today.proteinReached")}
         </CardHint>
         <div className="mt-3 flex gap-2">
           <Link href={`/food/add?date=${today}&slot=${slotNow}`} className="flex-1">
-            <Button size="md" full>Log food</Button>
+            <Button size="md" full>
+              {t("today.logFood")}
+            </Button>
           </Link>
           {meals[0] ? (
             <form action={logSavedMealAction} className="flex-1">

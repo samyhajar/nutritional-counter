@@ -6,17 +6,23 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { MacroSummary } from "@/features/nutrition/components/macro-summary";
-import { SLOT_LABELS, SLOT_ORDER, type MealSlot } from "@/features/nutrition/domain/entry";
+import { SLOT_ORDER, type MealSlot } from "@/features/nutrition/domain/entry";
 import { copyPreviousDayAction, logSavedMealAction } from "@/features/nutrition/server/actions";
 import { getDay, listSavedMeals } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { addLocalDays, isLocalDate, todayLocal } from "@/lib/dates/local-date";
+import { getI18n, type I18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Food" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("food.title") };
+}
 
 export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const session = await requireUserPage();
+  const i18n = await getI18n();
+  const { t, dateLocale } = i18n;
   const profile = await getProfile(session.userId);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
   const sp = await searchParams;
@@ -24,37 +30,39 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const date = isLocalDate(requested) ? requested : today;
   const [day, meals] = await Promise.all([getDay(session.userId, date), listSavedMeals(session.userId)]);
   const d = new Date(`${date}T12:00:00`);
-  const label = date === today ? "Today" : date === addLocalDays(today, -1) ? "Yesterday" : format(d, "EEEE");
+  const label = date === today ? t("common.today") : date === addLocalDays(today, -1) ? t("common.yesterday") : format(d, "EEEE", { locale: dateLocale });
 
   return (
     <Screen
       title={label}
-      subtitle={format(d, "d MMMM yyyy")}
+      subtitle={format(d, "d MMMM yyyy", { locale: dateLocale })}
       action={
-        <nav className="flex items-center gap-1" aria-label="Change day">
-          <Link href={`/food?date=${addLocalDays(date, -1)}`} aria-label="Previous day" className="flex size-11 items-center justify-center rounded-full border border-border">
-            <ChevronLeft className="size-5" aria-hidden />
+        <nav className="flex items-center gap-1" aria-label={t("common.changeDay")}>
+          <Link href={`/food?date=${addLocalDays(date, -1)}`} aria-label={t("common.previousDay")} className="flex size-11 items-center justify-center rounded-full border border-border">
+            <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
           </Link>
-          <Link href={`/food?date=${addLocalDays(date, 1)}`} aria-label="Next day" className="flex size-11 items-center justify-center rounded-full border border-border">
-            <ChevronRight className="size-5" aria-hidden />
+          <Link href={`/food?date=${addLocalDays(date, 1)}`} aria-label={t("common.nextDay")} className="flex size-11 items-center justify-center rounded-full border border-border">
+            <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
           </Link>
         </nav>
       }
     >
       <Card>
         <MacroSummary protein={day.protein} kcal={day.kcal} carbs={day.carbs} fat={day.fat} incomplete={day.totals.incomplete} />
-        {day.totals.incomplete.length ? <CardHint className="mt-2">* some entries have no value for this nutrient; the total is a lower bound.</CardHint> : null}
+        {day.totals.incomplete.length ? <CardHint className="mt-2">{t("macro.incompleteHint")}</CardHint> : null}
       </Card>
 
       {SLOT_ORDER.map((slot) => (
-        <SlotCard key={slot} slot={slot} date={date} entries={day.bySlot[slot]} />
+        <SlotCard key={slot} slot={slot} date={date} entries={day.bySlot[slot]} i18n={i18n} />
       ))}
 
       {meals.length ? (
         <Card>
           <div className="flex items-baseline justify-between">
-            <CardTitle>Saved meals & shakes</CardTitle>
-            <Link href="/food/meals" className="text-[13px] text-accent">Manage</Link>
+            <CardTitle>{t("food.savedMeals")}</CardTitle>
+            <Link href="/food/meals" className="text-[13px] text-accent">
+              {t("common.manage")}
+            </Link>
           </div>
           <ul className="mt-2 flex flex-col divide-y divide-border">
             {meals.slice(0, 6).map((m) => (
@@ -62,7 +70,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
                 <div className="min-w-0">
                   <p className="truncate text-[14px] font-medium">{m.name}</p>
                   <p className="text-[12px] text-fg-muted tabular">
-                    {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} kcal · P {m.totals.proteinG === null ? "–" : Math.round(m.totals.proteinG)} g
+                    {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} {t("unit.kcal")} · P {m.totals.proteinG === null ? "–" : Math.round(m.totals.proteinG)} {t("unit.g")}
                   </p>
                 </div>
                 <form action={logSavedMealAction} className="flex items-center gap-1">
@@ -70,7 +78,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
                   <input type="hidden" name="date" value={date} />
                   <input type="hidden" name="slot" value={m.defaultSlot ?? "snack"} />
                   <button type="submit" className="min-h-9 rounded-full border border-accent px-3 text-[13px] font-medium text-accent">
-                    Log
+                    {t("common.log")}
                   </button>
                 </form>
               </li>
@@ -83,29 +91,33 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
         <form action={copyPreviousDayAction}>
           <input type="hidden" name="date" value={date} />
           <button type="submit" className="w-full text-center text-[13px] text-accent">
-            Copy everything from the previous day
+            {t("food.copyPrevious")}
           </button>
         </form>
       ) : null}
-      <CardHint className="text-center">
-        Generic foods: Swiss Food Composition Database V 7.1 (FSVO). Branded products: Open Food Facts (ODbL).
-      </CardHint>
+      <CardHint className="text-center">{t("food.sources")}</CardHint>
     </Screen>
   );
 }
 
-function SlotCard({ slot, date, entries }: { slot: MealSlot; date: string; entries: Awaited<ReturnType<typeof getDay>>["entries"] }) {
+function SlotCard({ slot, date, entries, i18n }: { slot: MealSlot; date: string; entries: Awaited<ReturnType<typeof getDay>>["entries"]; i18n: I18n }) {
+  const { t } = i18n;
   const kcal = entries.reduce((sum, e) => sum + (e.amounts.kcal ?? 0), 0);
   const protein = entries.reduce((sum, e) => sum + (e.amounts.proteinG ?? 0), 0);
+  const slotLabel = t(`slot.${slot}`);
   return (
     <Card className="p-0">
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <div>
-          <CardTitle>{SLOT_LABELS[slot]}</CardTitle>
-          {entries.length ? <p className="text-[12px] text-fg-muted tabular">{Math.round(kcal)} kcal · {Math.round(protein)} g protein</p> : null}
+          <CardTitle>{slotLabel}</CardTitle>
+          {entries.length ? (
+            <p className="text-[12px] text-fg-muted tabular">
+              {Math.round(kcal)} {t("unit.kcal")} · {Math.round(protein)} {t("food.gProtein")}
+            </p>
+          ) : null}
         </div>
-        <Link href={`/food/add?date=${date}&slot=${slot}`} className="flex min-h-9 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-semibold text-accent-fg" aria-label={`Add to ${SLOT_LABELS[slot]}`}>
-          <Plus className="size-4" aria-hidden /> Add
+        <Link href={`/food/add?date=${date}&slot=${slot}`} className="flex min-h-9 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-semibold text-accent-fg" aria-label={t("food.addTo", { slot: slotLabel })}>
+          <Plus className="size-4" aria-hidden /> {t("common.add")}
         </Link>
       </div>
       {entries.length ? (
@@ -116,21 +128,25 @@ function SlotCard({ slot, date, entries }: { slot: MealSlot; date: string; entri
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px]">{e.snapshotName}</p>
                   <p className="text-[12px] text-fg-muted tabular">
-                    {e.unit === "serving" ? `${Number(e.quantity)} × ${e.servingLabel ?? "serving"}` : `${Number(e.quantity)} ${e.unit}`}
-                    {e.unit !== "g" ? ` · ${Number(e.gramsTotal)} g` : ""}
+                    {e.unit === "serving" ? `${Number(e.quantity)} × ${e.servingLabel ?? t("food.serving")}` : `${Number(e.quantity)} ${e.unit === "g" ? t("unit.g") : t("unit.ml")}`}
+                    {e.unit !== "g" ? ` · ${Number(e.gramsTotal)} ${t("unit.g")}` : ""}
                     {e.energyOrigin === "computed_4_4_9" ? " · ≈" : ""}
                   </p>
                 </div>
-                <div className="text-right tabular">
-                  <p className="text-[14px] font-medium">{e.amounts.kcal === null ? "–" : Math.round(e.amounts.kcal)} kcal</p>
-                  <p className="text-[12px] text-fg-muted">{e.amounts.proteinG === null ? "–" : Math.round(e.amounts.proteinG)} g P</p>
+                <div className="text-end tabular">
+                  <p className="text-[14px] font-medium">
+                    {e.amounts.kcal === null ? "–" : Math.round(e.amounts.kcal)} {t("unit.kcal")}
+                  </p>
+                  <p className="text-[12px] text-fg-muted">
+                    {e.amounts.proteinG === null ? "–" : Math.round(e.amounts.proteinG)} {t("food.gP")}
+                  </p>
                 </div>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="px-4 pb-3 text-[13px] text-fg-muted">Nothing logged.</p>
+        <p className="px-4 pb-3 text-[13px] text-fg-muted">{t("food.nothingLogged")}</p>
       )}
     </Card>
   );

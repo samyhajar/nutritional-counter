@@ -73,6 +73,11 @@
   --spacing-tabbar: 4.25rem;
 }
 
+/* Arabic UI: Noto Sans Arabic first, Latin glyphs still from Geist. */
+html[data-locale="ar"] {
+  --font-sans: var(--font-noto-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;

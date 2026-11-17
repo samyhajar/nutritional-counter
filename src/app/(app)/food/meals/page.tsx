@@ -4,76 +4,90 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
-import { SLOT_LABELS, SLOT_ORDER } from "@/features/nutrition/domain/entry";
+import { foodDisplayName } from "@/features/nutrition/domain/display";
+import { SLOT_ORDER } from "@/features/nutrition/domain/entry";
 import { deleteSavedMealAction, logSavedMealAction, saveSlotAsMealAction } from "@/features/nutrition/server/actions";
 import { listSavedMeals } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Saved meals" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("meals.title") };
+}
 
 export default async function MealsPage() {
   const session = await requireUserPage();
+  const { t, locale } = await getI18n();
   const [meals, profile] = await Promise.all([listSavedMeals(session.userId), getProfile(session.userId)]);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
 
   return (
-    <Screen title="Saved meals & shakes">
+    <Screen title={t("meals.title")}>
       {meals.map((m) => (
         <Card key={m.id}>
           <CardTitle>{m.name}</CardTitle>
           <CardHint className="mt-0.5 tabular">
-            {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} kcal · P {Math.round(m.totals.proteinG ?? 0)} g · C {Math.round(m.totals.carbsG ?? 0)} g · F {Math.round(m.totals.fatG ?? 0)} g
+            {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} {t("unit.kcal")} · P {Math.round(m.totals.proteinG ?? 0)} {t("unit.g")} · C {Math.round(m.totals.carbsG ?? 0)} {t("unit.g")} · F {Math.round(m.totals.fatG ?? 0)} {t("unit.g")}
           </CardHint>
           <ul className="mt-2 text-[13px] text-fg-muted">
             {m.items.map((it) => (
               <li key={it.id}>
-                {it.unit === "serving" ? `${Number(it.quantity)} × ${it.servingLabel ?? "serving"}` : `${Number(it.quantity)} ${it.unit}`} {it.food.name}
+                {it.unit === "serving" ? `${Number(it.quantity)} × ${it.servingLabel ?? t("food.serving")}` : `${Number(it.quantity)} ${it.unit === "g" ? t("unit.g") : t("unit.ml")}`} {foodDisplayName(it.food, locale)}
               </li>
             ))}
           </ul>
           <form action={logSavedMealAction} className="mt-3 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
             <input type="hidden" name="mealId" value={m.id} />
-            <Field label="Day" htmlFor={`date-${m.id}`}>
+            <Field label={t("common.day")} htmlFor={`date-${m.id}`}>
               <Input id={`date-${m.id}`} name="date" type="date" defaultValue={today} />
             </Field>
-            <Field label="Meal" htmlFor={`slot-${m.id}`}>
+            <Field label={t("portion.meal")} htmlFor={`slot-${m.id}`}>
               <Select id={`slot-${m.id}`} name="slot" defaultValue={m.defaultSlot ?? "snack"}>
                 {SLOT_ORDER.map((s) => (
-                  <option key={s} value={s}>{SLOT_LABELS[s]}</option>
+                  <option key={s} value={s}>
+                    {t(`slot.${s}`)}
+                  </option>
                 ))}
               </Select>
             </Field>
-            <Button type="submit">Log</Button>
+            <Button type="submit">{t("common.log")}</Button>
           </form>
           <form action={deleteSavedMealAction} className="mt-1">
             <input type="hidden" name="mealId" value={m.id} />
-            <Button type="submit" variant="ghost" size="sm" className="text-danger">Delete</Button>
+            <Button type="submit" variant="ghost" size="sm" className="text-danger">
+              {t("common.delete")}
+            </Button>
           </form>
         </Card>
       ))}
 
       <Card>
-        <CardTitle>Save a meal from the diary</CardTitle>
-        <CardHint className="mt-1">Turns everything logged in one meal slot of a day into a reusable template.</CardHint>
+        <CardTitle>{t("meals.saveFromDiary")}</CardTitle>
+        <CardHint className="mt-1">{t("meals.saveHint")}</CardHint>
         <form action={saveSlotAsMealAction} className="mt-3 flex flex-col gap-3">
-          <Field label="Name" htmlFor="name">
-            <Input id="name" name="name" required minLength={2} maxLength={80} placeholder="e.g. Post-workout shake" />
+          <Field label={t("common.name")} htmlFor="name">
+            <Input id="name" name="name" required minLength={2} maxLength={80} placeholder={t("meals.namePlaceholder")} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Day" htmlFor="save-date">
+            <Field label={t("common.day")} htmlFor="save-date">
               <Input id="save-date" name="date" type="date" defaultValue={today} required />
             </Field>
-            <Field label="Meal" htmlFor="save-slot">
+            <Field label={t("portion.meal")} htmlFor="save-slot">
               <Select id="save-slot" name="slot" defaultValue="breakfast">
                 {SLOT_ORDER.map((s) => (
-                  <option key={s} value={s}>{SLOT_LABELS[s]}</option>
+                  <option key={s} value={s}>
+                    {t(`slot.${s}`)}
+                  </option>
                 ))}
               </Select>
             </Field>
           </div>
-          <Button type="submit" variant="secondary" full>Save as meal</Button>
+          <Button type="submit" variant="secondary" full>
+            {t("meals.saveAsMeal")}
+          </Button>
         </form>
       </Card>
     </Screen>

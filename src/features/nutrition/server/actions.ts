@@ -11,6 +11,9 @@ import { requireUser } from "@/lib/auth/server";
 import { addLocalDays, isLocalDate, todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import { foodEntry, foodItem, foodItemStat, foodServing, savedMeal, savedMealItem } from "@/lib/db/schema";
+import { getLocale } from "@/lib/i18n/server";
+
+import { foodDisplayName } from "../domain/display";
 
 import { buildSnapshot } from "../domain/entry";
 import { num } from "../domain/nutrients";
@@ -40,7 +43,7 @@ const entrySchema = z.object({
   foodItemId: z.string().uuid(),
   date: localDate,
   slot,
-  quantity: z.coerce.number().positive("Enter an amount").max(100000),
+  quantity: z.coerce.number().positive("validation.amount").max(100000),
   unit: z.enum(["g", "ml", "serving"]),
   servingLabel: z.string().max(80).optional().or(z.literal("")),
   note: z.string().max(200).optional().or(z.literal("")),
@@ -50,13 +53,13 @@ const entrySchema = z.object({
 export async function saveEntryAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireUser();
   const parsed = entrySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, errors: { quantity: parsed.error.issues[0]?.message ?? "Invalid input" } };
+  if (!parsed.success) return { ok: false, errors: { quantity: parsed.error.issues[0]?.message ?? "validation.invalid" } };
   const input = parsed.data;
   const food = await getFood(input.foodItemId, session.userId);
-  if (!food) return { ok: false, message: "Food not found" };
+  if (!food) return { ok: false, message: "portion.foodNotFound" };
 
   const serving = input.unit === "serving" ? food.servings.find((s) => s.label === input.servingLabel) ?? food.servings[0] : undefined;
-  if (input.unit === "serving" && !serving) return { ok: false, errors: { quantity: "No serving size for this food; use grams." } };
+  if (input.unit === "serving" && !serving) return { ok: false, errors: { quantity: "portion.noServing" } };
 
   let snapshot;
   try {
@@ -65,6 +68,7 @@ export async function saveEntryAction(_prev: ActionState, formData: FormData): P
     return { ok: false, errors: { quantity: e instanceof Error ? e.message : "Invalid portion" } };
   }
   const db = getDb();
+  const locale = await getLocale();
   const values = {
     userId: session.userId,
     foodItemId: food.id,
@@ -82,7 +86,7 @@ export async function saveEntryAction(_prev: ActionState, formData: FormData): P
     sugarG: s(snapshot.amounts.sugarG),
     satFatG: s(snapshot.amounts.satFatG),
     saltG: s(snapshot.amounts.saltG),
-    snapshotName: food.brand ? `${food.name} (${food.brand})` : food.name,
+    snapshotName: food.brand ? `${foodDisplayName(food, locale)} (${food.brand})` : foodDisplayName(food, locale),
     snapshotSource: food.source,
     energyOrigin: snapshot.energyOrigin,
     note: input.note || null,

@@ -11,12 +11,14 @@ import { seedUserProgram } from "@/features/training/server/seed-user";
 import { getSignUpAuth, inviteCodeMatches, isRegistrationOpen } from "@/lib/auth/sign-up";
 import { todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
+import { getLocale } from "@/lib/i18n/server";
+import { profile } from "@/lib/db/schema";
 
 const registerSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name").max(60),
-  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(200),
-  password: z.string().min(12, "Use at least 12 characters").max(256),
-  inviteCode: z.string().trim().min(1, "Enter the invite code").max(200),
+  name: z.string().trim().min(1, "register.errorName").max(60),
+  email: z.string().trim().toLowerCase().email("register.errorEmail").max(200),
+  password: z.string().min(12, "register.errorPassword").max(256),
+  inviteCode: z.string().trim().min(1, "register.errorCodeRequired").max(200),
 });
 
 /**
@@ -26,11 +28,11 @@ const registerSchema = z.object({
  * in onboarding.
  */
 export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!isRegistrationOpen()) return { ok: false, message: "Registration is closed right now." };
+  if (!isRegistrationOpen()) return { ok: false, message: "register.errorClosed" };
   const parsed = registerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, errors: firstIssueMap(parsed.error) };
   const input = parsed.data;
-  if (!inviteCodeMatches(input.inviteCode)) return { ok: false, errors: { inviteCode: "That invite code is not valid." } };
+  if (!inviteCodeMatches(input.inviteCode)) return { ok: false, errors: { inviteCode: "register.errorCodeInvalid" } };
 
   let userId: string;
   try {
@@ -41,15 +43,17 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     userId = result.user.id;
   } catch (error) {
     if (error instanceof APIError) {
-      const message = error.message.toLowerCase().includes("exist") ? "An account with this email already exists. Sign in instead." : error.message;
+      const message = error.message.toLowerCase().includes("exist") ? "register.errorExists" : error.message;
       return { ok: false, message };
     }
-    return { ok: false, message: "Could not create the account. Please try again." };
+    return { ok: false, message: "register.errorGeneric" };
   }
 
   // The program copy is best-effort: a missing exercise library must not block the account.
   try {
     await seedUserProgram(getDb(), userId, { today: todayLocal("Europe/Vienna") });
+    const locale = await getLocale();
+    await getDb().insert(profile).values({ userId, locale }).onConflictDoUpdate({ target: profile.userId, set: { locale } });
   } catch (error) {
     console.error("seedUserProgram failed", error instanceof Error ? error.message : error);
   }

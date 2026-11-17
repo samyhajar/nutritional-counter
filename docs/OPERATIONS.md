@@ -40,6 +40,10 @@ Prompts for email, name and password, creates the user, seeds their program and 
 
 What is shared between accounts: the exercise library (images, cues) and the food catalog (Swiss table, cached Open Food Facts products, the generic whey). Everything else (templates, weekly rules, sessions, diary, saved meals, custom foods, favorites, exercise increments/notes, goals) is per account.
 
+## Languages
+
+The UI ships in English, German and Arabic. All strings live in `src/lib/i18n/messages/*.ts`; adding a key to `en.ts` makes the typecheck fail until `de.ts` and `ar.ts` have it too. Exercise translations live in `src/features/training/seed/exercise-i18n.ts` and are written into `exercise.i18n` by `pnpm seed` (every exercise must have an entry). Food names come from the Swiss table in English and German; Arabic users see English names but can search with Arabic words (`search-synonyms.ts`).
+
 ## Migrations
 
 ```
@@ -47,7 +51,7 @@ pnpm db:generate   # drizzle-kit generate, creates SQL in drizzle/
 pnpm db:migrate    # applies pending migrations over DATABASE_URL_UNPOOLED
 ```
 
-Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migrations `0000`–`0002` were applied to `production` on 2026-11-16, `0003`–`0004` (multi-account) on 2026-11-17.
+Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migrations `0000`–`0002` were applied to `production` on 2026-11-16, `0003`–`0005` (multi-account, exercise translations) on 2026-11-17.
 
 ## Backups and restore
 

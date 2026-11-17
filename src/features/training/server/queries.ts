@@ -25,12 +25,15 @@ import {
   type WorkoutTemplate,
 } from "@/lib/db/schema";
 import { addLocalDays, compareLocalDates, type LocalDate } from "@/lib/dates/local-date";
+import { getLocale } from "@/lib/i18n/server";
+
+import { localizeExercise, type LocalizedExercise } from "../domain/localize";
 
 import { expectedWorkouts, missingPlanned } from "../domain/schedule";
 import { suggestNext, type PriorPerformance, type Suggestion } from "../domain/progression";
 
 export interface TemplateWithExercises extends WorkoutTemplate {
-  exercises: (TemplateExercise & { exercise: Exercise })[];
+  exercises: (TemplateExercise & { exercise: LocalizedExercise })[];
 }
 
 /** The user's own templates with their exercises (library rows merged with the user's settings). */
@@ -42,7 +45,7 @@ export async function listTemplates(userId: string): Promise<TemplateWithExercis
     .where(and(eq(workoutTemplate.userId, userId), eq(workoutTemplate.isActive, true)))
     .orderBy(asc(workoutTemplate.sort));
   if (templates.length === 0) return [];
-  const [rows, settings] = await Promise.all([
+  const [rows, settings, locale] = await Promise.all([
     db
       .select({ te: templateExercise, ex: exercise })
       .from(templateExercise)
@@ -50,10 +53,11 @@ export async function listTemplates(userId: string): Promise<TemplateWithExercis
       .where(inArray(templateExercise.templateId, templates.map((t) => t.id)))
       .orderBy(asc(templateExercise.templateId), asc(templateExercise.sort)),
     getExerciseSettings(userId),
+    getLocale(),
   ]);
   return templates.map((t) => ({
     ...t,
-    exercises: rows.filter((r) => r.te.templateId === t.id).map((r) => ({ ...r.te, exercise: applySetting(r.ex, settings.get(r.ex.id)) })),
+    exercises: rows.filter((r) => r.te.templateId === t.id).map((r) => ({ ...r.te, exercise: localizeExercise(applySetting(r.ex, settings.get(r.ex.id)), locale) })),
   }));
 }
 
@@ -76,19 +80,21 @@ export async function listActiveRules(userId: string, date: LocalDate): Promise<
     .orderBy(asc(scheduleRule.weekday));
 }
 
-export async function listExercises(userId?: string): Promise<Exercise[]> {
-  const rows = await getDb().select().from(exercise).where(eq(exercise.isArchived, false)).orderBy(asc(exercise.name));
-  if (!userId) return rows;
-  const settings = await getExerciseSettings(userId);
-  return rows.map((r) => applySetting(r, settings.get(r.id)));
+/** The shared library in the user's language, sorted by localized name, with the user's settings applied. */
+export async function listExercises(userId?: string): Promise<LocalizedExercise[]> {
+  const [rows, locale] = await Promise.all([getDb().select().from(exercise).where(eq(exercise.isArchived, false)), getLocale()]);
+  const settings = userId ? await getExerciseSettings(userId) : new Map<string, ExerciseSetting>();
+  return rows
+    .map((r) => localizeExercise(applySetting(r, settings.get(r.id)), locale))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
-export async function getExerciseBySlug(slug: string, userId?: string): Promise<Exercise | null> {
-  const rows = await getDb().select().from(exercise).where(eq(exercise.slug, slug)).limit(1);
+export async function getExerciseBySlug(slug: string, userId?: string): Promise<LocalizedExercise | null> {
+  const [rows, locale] = await Promise.all([getDb().select().from(exercise).where(eq(exercise.slug, slug)).limit(1), getLocale()]);
   const ex = rows[0];
-  if (!ex || !userId) return ex ?? null;
-  const settings = await getExerciseSettings(userId);
-  return applySetting(ex, settings.get(ex.id));
+  if (!ex) return null;
+  const settings = userId ? await getExerciseSettings(userId) : new Map<string, ExerciseSetting>();
+  return localizeExercise(applySetting(ex, settings.get(ex.id)), locale);
 }
 
 /** The user's per-exercise overrides, keyed by exercise id. */
@@ -184,8 +190,8 @@ export async function getActiveSession(userId: string): Promise<WorkoutSession |
 }
 
 export interface SessionExerciseDetail extends SessionExercise {
-  exercise: Exercise;
-  substitutedFor: Exercise | null;
+  exercise: LocalizedExercise;
+  substitutedFor: LocalizedExercise | null;
   sets: WorkoutSet[];
   last: PriorPerformance | null;
   suggestion: Suggestion;
@@ -206,9 +212,10 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
   const session = sessions[0];
   if (!session) return null;
 
-  const [introPhase, settings, rows] = await Promise.all([
+  const [introPhase, settings, locale, rows] = await Promise.all([
     isIntroPhase(userId, session.localDate),
     getExerciseSettings(userId),
+    getLocale(),
     db
       .select({ se: sessionExercise, ex: exercise })
       .from(sessionExercise)
@@ -228,7 +235,7 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
 
   const exercises: SessionExerciseDetail[] = [];
   for (const r of rows) {
-    const ex = applySetting(r.ex, settings.get(r.ex.id));
+    const ex = localizeExercise(applySetting(r.ex, settings.get(r.ex.id)), locale);
     const last = await getLastPerformance(userId, r.se.exerciseId, session.id);
     const timed = r.se.timeMaxSeconds !== null && r.se.timeMaxSeconds > 0;
     const suggestion = suggestNext({
@@ -242,7 +249,10 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
     exercises.push({
       ...r.se,
       exercise: ex,
-      substitutedFor: subs.find((s) => s.id === r.se.substitutedForId) ?? null,
+      substitutedFor: (() => {
+        const sub = subs.find((s) => s.id === r.se.substitutedForId);
+        return sub ? localizeExercise(sub, locale) : null;
+      })(),
       sets: sets.filter((s) => s.sessionExerciseId === r.se.id),
       last,
       suggestion,

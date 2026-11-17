@@ -4,25 +4,27 @@ import { Dumbbell, Home, Settings, TrendingUp, Utensils } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils/cn";
 
 const TABS = [
-  { href: "/today", label: "Today", icon: Home },
-  { href: "/food", label: "Food", icon: Utensils },
-  { href: "/train", label: "Train", icon: Dumbbell },
-  { href: "/progress", label: "Progress", icon: TrendingUp },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/today", key: "nav.today", icon: Home },
+  { href: "/food", key: "nav.food", icon: Utensils },
+  { href: "/train", key: "nav.train", icon: Dumbbell },
+  { href: "/progress", key: "nav.progress", icon: TrendingUp },
+  { href: "/settings", key: "nav.settings", icon: Settings },
 ] as const;
 
 export function TabBar() {
   const pathname = usePathname();
+  const { t } = useI18n();
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("nav.primary")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-safe pb-safe backdrop-blur"
     >
       <ul className="mx-auto flex h-tabbar max-w-lg items-stretch">
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {TABS.map(({ href, key, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href} className="flex-1">
@@ -35,7 +37,7 @@ export function TabBar() {
                 )}
               >
                 <Icon className="size-6" strokeWidth={active ? 2.4 : 2} aria-hidden />
-                <span>{label}</span>
+                <span>{t(key)}</span>
               </Link>
             </li>
           );

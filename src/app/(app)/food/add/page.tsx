@@ -6,18 +6,25 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
-import { SLOT_LABELS, type MealSlot } from "@/features/nutrition/domain/entry";
+import { foodDisplayName, foodSecondaryName } from "@/features/nutrition/domain/display";
+import type { MealSlot } from "@/features/nutrition/domain/entry";
 import { num } from "@/features/nutrition/domain/nutrients";
 import { importOffProductAction, searchOffProducts, toggleFavoriteAction, useOffCandidateAction } from "@/features/nutrition/server/actions";
 import { findByBarcode, listFavoriteFoods, listRecentFoods, searchCatalog, type FoodListItem } from "@/features/nutrition/server/queries";
 import { getProfile } from "@/features/profile/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
+import { getI18n, type I18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Add food" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("add.title") };
+}
 
 export default async function AddFoodPage({ searchParams }: PageProps<"/food/add">) {
   const session = await requireUserPage();
+  const i18n = await getI18n();
+  const { t } = i18n;
   const profile = await getProfile(session.userId);
   const sp = await searchParams;
   const date = typeof sp.date === "string" && isLocalDate(sp.date) ? sp.date : todayLocal(profile?.timezone ?? "Europe/Vienna");
@@ -37,29 +44,37 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
   const back = `/food/add?date=${date}&slot=${slot}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
   return (
-    <Screen title="Add food" subtitle={`${SLOT_LABELS[slot]} · ${date}`}>
+    <Screen title={t("add.title")} subtitle={`${t(`slot.${slot}`)} · ${date}`}>
       <form method="get" action="/food/add" className="flex gap-2">
         <input type="hidden" name="date" value={date} />
         <input type="hidden" name="slot" value={slot} />
-        <Input name="q" defaultValue={q} placeholder="Search foods (English or German) or type a barcode" autoFocus={!q} enterKeyHint="search" aria-label="Search foods" />
-        <Button type="submit" variant="secondary" aria-label="Search">
+        <Input name="q" defaultValue={q} placeholder={t("add.searchPlaceholder")} autoFocus={!q} enterKeyHint="search" aria-label={t("add.searchLabel")} />
+        <Button type="submit" variant="secondary" aria-label={t("common.search")}>
           <Search className="size-5" aria-hidden />
         </Button>
       </form>
 
-      {error ? <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-[13px] text-danger">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-[13px] text-danger">
+          {error}
+        </p>
+      ) : null}
 
       {barcodeQuery ? (
         <Card>
-          <CardTitle className="flex items-center gap-2"><Barcode className="size-4" aria-hidden /> Barcode {barcodeQuery}</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Barcode className="size-4" aria-hidden /> {t("add.barcode", { code: barcodeQuery })}
+          </CardTitle>
           {cachedBarcode ? (
-            <FoodRow food={cachedBarcode} date={date} slot={slot} back={back} />
+            <FoodRow food={cachedBarcode} date={date} slot={slot} back={back} i18n={i18n} />
           ) : (
             <form action={importOffProductAction} className="mt-2">
               <input type="hidden" name="barcode" value={barcodeQuery} />
               <input type="hidden" name="date" value={date} />
               <input type="hidden" name="slot" value={slot} />
-              <Button type="submit" variant="secondary" full>Look up on Open Food Facts</Button>
+              <Button type="submit" variant="secondary" full>
+                {t("add.lookupOff")}
+              </Button>
             </form>
           )}
         </Card>
@@ -68,27 +83,31 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
       {q ? (
         <>
           <Card className="p-0">
-            <div className="px-4 pt-3 pb-1"><CardTitle>Generic foods</CardTitle></div>
+            <div className="px-4 pt-3 pb-1">
+              <CardTitle>{t("add.generic")}</CardTitle>
+            </div>
             {local.length ? (
               <ul className="divide-y divide-border">
                 {local.map((f) => (
-                  <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>
+                  <li key={f.id}>
+                    <FoodRow food={f} date={date} slot={slot} back={back} i18n={i18n} />
+                  </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-4 pb-3 text-[13px] text-fg-muted">No match in the Swiss database. Try a simpler word, e.g. “chicken” or “Reis”.</p>
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">{t("add.noMatch")}</p>
             )}
           </Card>
 
           <Card className="p-0">
             <div className="px-4 pt-3 pb-1">
-              <CardTitle>Branded products</CardTitle>
-              <CardHint>Open Food Facts, Austria first. Not searched automatically to respect their rate limits.</CardHint>
+              <CardTitle>{t("add.branded")}</CardTitle>
+              <CardHint>{t("add.brandedHint")}</CardHint>
             </div>
             {!useOff ? (
               <div className="px-4 pb-3">
                 <Link href={`/food/add?date=${date}&slot=${slot}&q=${encodeURIComponent(q)}&off=1`} className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-border text-[15px] font-semibold">
-                  Search Open Food Facts for “{q}”
+                  {t("add.searchOff", { query: q })}
                 </Link>
               </div>
             ) : off?.error ? (
@@ -101,17 +120,17 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
                       <input type="hidden" name="candidate" value={JSON.stringify(c)} />
                       <input type="hidden" name="date" value={date} />
                       <input type="hidden" name="slot" value={slot} />
-                      <button type="submit" className="min-w-0 flex-1 text-left">
+                      <button type="submit" className="min-w-0 flex-1 text-start">
                         <p className="truncate text-[14px]">{c.name}</p>
                         <p className="truncate text-[12px] text-fg-muted">{[c.brand, (c.rawPayload as { quantity?: string })?.quantity].filter(Boolean).join(" · ")}</p>
                       </button>
-                      <Per100 kcal={c.per100.kcal} protein={c.per100.proteinG} basis={c.basis} />
+                      <Per100 kcal={c.per100.kcal} protein={c.per100.proteinG} basis={c.basis} i18n={i18n} />
                     </form>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-4 pb-3 text-[13px] text-fg-muted">Nothing found on Open Food Facts.</p>
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">{t("add.nothingOff")}</p>
             )}
           </Card>
         </>
@@ -119,40 +138,61 @@ export default async function AddFoodPage({ searchParams }: PageProps<"/food/add
         <>
           {favorites.length ? (
             <Card className="p-0">
-              <div className="px-4 pt-3 pb-1"><CardTitle>Favorites</CardTitle></div>
-              <ul className="divide-y divide-border">{favorites.map((f) => <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>)}</ul>
+              <div className="px-4 pt-3 pb-1">
+                <CardTitle>{t("add.favorites")}</CardTitle>
+              </div>
+              <ul className="divide-y divide-border">
+                {favorites.map((f) => (
+                  <li key={f.id}>
+                    <FoodRow food={f} date={date} slot={slot} back={back} i18n={i18n} />
+                  </li>
+                ))}
+              </ul>
             </Card>
           ) : null}
           <Card className="p-0">
-            <div className="px-4 pt-3 pb-1"><CardTitle>Recent</CardTitle></div>
+            <div className="px-4 pt-3 pb-1">
+              <CardTitle>{t("add.recent")}</CardTitle>
+            </div>
             {recent.length ? (
-              <ul className="divide-y divide-border">{recent.map((f) => <li key={f.id}><FoodRow food={f} date={date} slot={slot} back={back} /></li>)}</ul>
+              <ul className="divide-y divide-border">
+                {recent.map((f) => (
+                  <li key={f.id}>
+                    <FoodRow food={f} date={date} slot={slot} back={back} i18n={i18n} />
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <p className="px-4 pb-3 text-[13px] text-fg-muted">Foods you log will show up here for one-tap re-use.</p>
+              <p className="px-4 pb-3 text-[13px] text-fg-muted">{t("add.recentEmpty")}</p>
             )}
           </Card>
         </>
       )}
 
       <Link href={`/food/custom/new?date=${date}&slot=${slot}`} className="text-center text-[14px] text-accent">
-        Enter a food from its label
+        {t("add.fromLabel")}
       </Link>
     </Screen>
   );
 }
 
-function FoodRow({ food, date, slot, back }: { food: FoodListItem; date: string; slot: MealSlot; back: string }) {
+function FoodRow({ food, date, slot, back, i18n }: { food: FoodListItem; date: string; slot: MealSlot; back: string; i18n: I18n }) {
+  const { t, locale } = i18n;
+  const secondary = foodSecondaryName(food, locale) ?? food.category ?? "";
   return (
     <div className="flex items-center gap-2 px-4 py-2.5">
       <Link href={`/food/add/${food.id}?date=${date}&slot=${slot}`} className="min-w-0 flex-1">
-        <p className="truncate text-[14px]">{food.name}{food.brand ? <span className="text-fg-muted"> · {food.brand}</span> : null}</p>
-        <p className="truncate text-[12px] text-fg-muted">{food.nameDe ?? food.category ?? ""}</p>
+        <p className="truncate text-[14px]">
+          {foodDisplayName(food, locale)}
+          {food.brand ? <span className="text-fg-muted"> · {food.brand}</span> : null}
+        </p>
+        <p className="truncate text-[12px] text-fg-muted">{secondary}</p>
       </Link>
-      <Per100 kcal={num(food.kcal)} protein={num(food.proteinG)} basis={food.basis} />
+      <Per100 kcal={num(food.kcal)} protein={num(food.proteinG)} basis={food.basis} i18n={i18n} />
       <form action={toggleFavoriteAction}>
         <input type="hidden" name="foodItemId" value={food.id} />
         <input type="hidden" name="back" value={back} />
-        <button type="submit" aria-label={food.isFavorite ? "Remove from favorites" : "Add to favorites"} className="flex size-10 items-center justify-center rounded-full">
+        <button type="submit" aria-label={food.isFavorite ? t("add.removeFavorite") : t("add.addFavorite")} className="flex size-10 items-center justify-center rounded-full">
           <Star className={food.isFavorite ? "size-5 fill-gold text-gold" : "size-5 text-fg-muted/60"} aria-hidden />
         </button>
       </form>
@@ -160,11 +200,16 @@ function FoodRow({ food, date, slot, back }: { food: FoodListItem; date: string;
   );
 }
 
-function Per100({ kcal, protein, basis }: { kcal: number | null; protein: number | null; basis: string }) {
+function Per100({ kcal, protein, basis, i18n }: { kcal: number | null; protein: number | null; basis: string; i18n: I18n }) {
+  const { t } = i18n;
   return (
-    <div className="shrink-0 text-right text-[12px] text-fg-muted tabular">
-      <p className="text-[13px] font-medium text-fg">{kcal === null ? "–" : Math.round(kcal)} kcal</p>
-      <p>{protein === null ? "–" : Math.round(protein)} g P / 100 {basis === "per_100ml" ? "ml" : "g"}</p>
+    <div className="shrink-0 text-end text-[12px] text-fg-muted tabular">
+      <p className="text-[13px] font-medium text-fg">
+        {kcal === null ? "–" : Math.round(kcal)} {t("unit.kcal")}
+      </p>
+      <p>
+        {protein === null ? "–" : Math.round(protein)} {t("add.per100", { unit: basis === "per_100ml" ? t("unit.ml") : t("unit.g") })}
+      </p>
     </div>
   );
 }

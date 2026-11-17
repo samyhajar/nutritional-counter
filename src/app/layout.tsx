@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
 
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { I18nProvider } from "@/lib/i18n/client";
+import { localeDir } from "@/lib/i18n/locales";
+import { getLocale } from "@/lib/i18n/server";
 
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const notoArabic = Noto_Sans_Arabic({ variable: "--font-noto-arabic", subsets: ["arabic"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "Nutritional Counter", template: "%s · Nutritional Counter" },
@@ -37,12 +41,16 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+  const dir = localeDir(locale);
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={locale} dir={dir} data-locale={locale} className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        {children}
-        <ServiceWorkerRegister />
+        <I18nProvider locale={locale}>
+          {children}
+          <ServiceWorkerRegister />
+        </I18nProvider>
       </body>
     </html>
   );

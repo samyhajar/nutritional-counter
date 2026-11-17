@@ -4,15 +4,20 @@ import { Screen } from "@/components/layout/screen";
 import { CardHint } from "@/components/ui/card";
 import { CustomFoodForm } from "@/features/nutrition/components/custom-food-form";
 import { requireUserPage } from "@/lib/auth/server";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "New food" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("custom.title") };
+}
 
 export default async function NewCustomFoodPage({ searchParams }: PageProps<"/food/custom/new">) {
   await requireUserPage();
+  const { t } = await getI18n();
   const sp = await searchParams;
   return (
-    <Screen title="Food from a label" subtitle="Values per 100 g or 100 ml">
-      <CardHint>For products without a barcode match, or a mass gainer: copy the label exactly. You can add one serving size (e.g. a scoop weighed on your scale).</CardHint>
+    <Screen title={t("custom.title")} subtitle={t("custom.subtitle")}>
+      <CardHint>{t("custom.hint")}</CardHint>
       <CustomFoodForm date={typeof sp.date === "string" ? sp.date : ""} slot={typeof sp.slot === "string" ? sp.slot : "snack"} />
     </Screen>
   );

@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
 import { useClientValue } from "@/lib/hooks/use-client-value";
+import { syncLocaleAction } from "@/lib/i18n/actions";
+import { useI18n } from "@/lib/i18n/client";
 
 export function LoginForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState("");
@@ -28,11 +31,12 @@ export function LoginForm() {
     setError(null);
     setBusy("password");
     const result = await authClient.signIn.email({ email, password });
-    setBusy(null);
     if (result.error) {
-      setError(result.error.message ?? "Sign-in failed. Check your email and password.");
+      setBusy(null);
+      setError(result.error.status === 429 ? t("auth.tooManyAttempts") : t("auth.signInFailed"));
       return;
     }
+    await syncLocaleAction();
     router.replace(nextPath() as "/today");
     router.refresh();
   }
@@ -41,11 +45,12 @@ export function LoginForm() {
     setError(null);
     setBusy("passkey");
     const result = await authClient.signIn.passkey();
-    setBusy(null);
     if (result?.error) {
-      setError(result.error.message ?? "Passkey sign-in was cancelled or failed.");
+      setBusy(null);
+      setError(t("auth.passkeyFailed"));
       return;
     }
+    await syncLocaleAction();
     router.replace(nextPath() as "/today");
     router.refresh();
   }
@@ -55,12 +60,12 @@ export function LoginForm() {
       {passkeySupported ? (
         <Button size="lg" full onClick={signInWithPasskey} disabled={busy !== null}>
           <Fingerprint className="size-5" aria-hidden />
-          {busy === "passkey" ? "Waiting for passkey…" : "Sign in with passkey"}
+          {busy === "passkey" ? t("auth.waitingPasskey") : t("auth.signInPasskey")}
         </Button>
       ) : null}
 
       <form onSubmit={signInWithPassword} className="flex flex-col gap-4" noValidate>
-        <Field label="Email" htmlFor="email">
+        <Field label={t("auth.email")} htmlFor="email">
           <Input
             id="email"
             name="email"
@@ -72,7 +77,7 @@ export function LoginForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
-        <Field label="Password" htmlFor="password" error={error ?? undefined}>
+        <Field label={t("auth.password")} htmlFor="password" error={error ?? undefined}>
           <Input
             id="password"
             name="password"
@@ -84,7 +89,7 @@ export function LoginForm() {
           />
         </Field>
         <Button type="submit" variant={passkeySupported ? "secondary" : "primary"} size="lg" full disabled={busy !== null}>
-          {busy === "password" ? "Signing in…" : "Sign in with password"}
+          {busy === "password" ? t("auth.signingIn") : t("auth.signInPassword")}
         </Button>
       </form>
     </div>

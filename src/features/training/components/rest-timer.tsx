@@ -3,6 +3,8 @@
 import { Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useI18n } from "@/lib/i18n/client";
+
 let audioContext: AudioContext | null = null;
 
 /** Must be called from a user gesture once so iOS allows later playback. */
@@ -46,6 +48,7 @@ interface RestTimerProps {
 }
 
 export function RestTimer({ register }: RestTimerProps) {
+  const { t } = useI18n();
   const [total, setTotal] = useState(0);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [pausedRemaining, setPausedRemaining] = useState<number | null>(null);
@@ -94,30 +97,42 @@ export function RestTimer({ register }: RestTimerProps) {
         </div>
         <div className="flex items-center gap-3 px-4 py-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium uppercase tracking-wide text-fg-muted">{done ? "Rest done" : "Rest"}</p>
+            <p className="text-[12px] font-medium uppercase tracking-wide text-fg-muted">{done ? t("timer.restDone") : t("timer.rest")}</p>
             <p className="text-2xl font-semibold tabular">{formatSeconds(remaining)}</p>
           </div>
-          <button type="button" className="min-h-11 rounded-control border border-border px-3 text-[13px] font-semibold" onClick={() => {
-            if (pausedRemaining !== null) {
-              setEndsAt(Date.now() + pausedRemaining * 1000);
-              setPausedRemaining(null);
-            } else {
-              setEndsAt((e) => e !== null ? (e + 30_000) : e);
-              setTotal((t) => t + 30);
-            }
-          }}>
-            {pausedRemaining !== null ? "Resume" : "+30 s"}
+          <button
+            type="button"
+            className="min-h-11 rounded-control border border-border px-3 text-[13px] font-semibold"
+            onClick={() => {
+              if (pausedRemaining !== null) {
+                setEndsAt(Date.now() + pausedRemaining * 1000);
+                setPausedRemaining(null);
+              } else {
+                setEndsAt((e) => (e !== null ? e + 30_000 : e));
+                setTotal((tt) => tt + 30);
+              }
+            }}
+          >
+            {pausedRemaining !== null ? t("timer.resume") : t("timer.plus30")}
           </button>
           {pausedRemaining === null && !done ? (
-            <button type="button" aria-label="Pause rest timer" className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setPausedRemaining(remaining)}>
+            <button type="button" aria-label={t("timer.pause")} className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setPausedRemaining(remaining)}>
               <Pause className="size-5" aria-hidden />
             </button>
           ) : pausedRemaining !== null ? (
-            <button type="button" aria-label="Resume rest timer" className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => { setEndsAt(Date.now() + pausedRemaining * 1000); setPausedRemaining(null); }}>
+            <button
+              type="button"
+              aria-label={t("timer.resumeLabel")}
+              className="flex size-11 items-center justify-center rounded-full text-fg-muted"
+              onClick={() => {
+                setEndsAt(Date.now() + pausedRemaining * 1000);
+                setPausedRemaining(null);
+              }}
+            >
               <Play className="size-5" aria-hidden />
             </button>
           ) : null}
-          <button type="button" aria-label="Dismiss rest timer" className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setEndsAt(null)}>
+          <button type="button" aria-label={t("timer.dismiss")} className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setEndsAt(null)}>
             <X className="size-5" aria-hidden />
           </button>
         </div>

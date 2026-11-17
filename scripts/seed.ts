@@ -14,12 +14,13 @@ loadEnv({ path: ".env.local" });
 loadEnv();
 
 async function main() {
-  const [{ getDb }, schema, program, libraryModule, { seedUserProgram }] = await Promise.all([
+  const [{ getDb }, schema, program, libraryModule, { seedUserProgram }, { EXERCISE_I18N }] = await Promise.all([
     import("../src/lib/db/client"),
     import("../src/lib/db/schema"),
     import("../src/features/training/seed/program"),
     import("../src/features/training/seed/exercise-library.json"),
     import("../src/features/training/server/seed-user"),
+    import("../src/features/training/seed/exercise-i18n"),
   ]);
   const library = libraryModule.default as Record<
     string,
@@ -35,6 +36,8 @@ async function main() {
   for (const ex of program.EXERCISES) {
     const media = library[ex.slug];
     if (!media) throw new Error(`exercise-library.json has no entry for ${ex.slug}`);
+    const i18n = EXERCISE_I18N[ex.slug];
+    if (!i18n) throw new Error(`exercise-i18n.ts has no entry for ${ex.slug}`);
     await db
       .insert(schema.exercise)
       .values({
@@ -50,6 +53,8 @@ async function main() {
         mistakes: ex.mistakes,
         substitutions: ex.substitutions,
         images: media.images,
+        i18n,
+        isTimed: ex.timed ?? false,
         incrementKg: ex.incrementKg.toFixed(2),
         restSeconds: ex.restSeconds,
         note: ex.note ?? null,
@@ -68,6 +73,8 @@ async function main() {
           cues: ex.cues,
           mistakes: ex.mistakes,
           images: media.images,
+          i18n,
+          isTimed: ex.timed ?? false,
           sourceId: media.sourceId,
           license: media.license,
           updatedAt: new Date(),
