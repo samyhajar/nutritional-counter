@@ -6,6 +6,8 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
+import { checkinAverages } from "@/features/checkin/domain/recovery";
+import { listCheckins, toCheckinLike } from "@/features/checkin/server/queries";
 import { BarChart } from "@/features/progress/components/bar-chart";
 import { LineChart } from "@/features/progress/components/line-chart";
 import { lastPerDay, nextMilestone, nutritionSummary, rollingAverage, trainingWeeks, weekStreak, weeklyRate } from "@/features/progress/domain/trend";
@@ -39,7 +41,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const trainingFrom = addLocalDays(thisWeek, -7 * (TRAINING_WEEKS - 1));
   const trainingTo = addLocalDays(thisWeek, 6);
 
-  const [allWeights, nutritionDays, goals, planned, sessionDates, totalSessions, performed] = await Promise.all([
+  const [allWeights, nutritionDays, goals, planned, sessionDates, totalSessions, performed, checkins] = await Promise.all([
     listWeights(session.userId, weightFrom, today),
     listNutritionDays(session.userId, nutritionFrom, today),
     listGoalsUntil(session.userId, today),
@@ -47,7 +49,9 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
     listFinishedSessionDates(session.userId, trainingFrom, trainingTo),
     countFinishedSessions(session.userId),
     listPerformedExercises(session.userId),
+    listCheckins(session.userId, addLocalDays(today, -6), today),
   ]);
+  const recovery = checkinAverages(checkins.map(toCheckinLike));
   const chosenSlug = typeof sp.exercise === "string" ? sp.exercise : undefined;
   const chosen = performed.find((p) => p.exercise.slug === chosenSlug) ?? performed[0];
   const strength = chosen ? await listStrengthHistory(session.userId, chosen.exercise.id) : [];
@@ -264,6 +268,21 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
             />
           </>
         ) : null}
+      </Card>
+
+      <Card>
+        <CardTitle>{t("progress.recovery")}</CardTitle>
+        {recovery.count ? (
+          <>
+            <CardHint className="mt-1">{t("progress.checkins", { n: recovery.count })}</CardHint>
+            <p className="mt-1 text-[14px] tabular">
+              {t("progress.avgEnergy", { v: recovery.energy ?? 0 })} · {t("progress.avgSoreness", { v: recovery.soreness ?? 0 })} · {t("progress.avgSleep", { v: recovery.sleepQuality ?? 0 })}
+              {recovery.sleepHours !== null ? ` · ${t("progress.avgSleepHours", { v: recovery.sleepHours })}` : ""}
+            </p>
+          </>
+        ) : (
+          <CardHint className="mt-1">{t("progress.noCheckins")}</CardHint>
+        )}
       </Card>
 
       <Card>

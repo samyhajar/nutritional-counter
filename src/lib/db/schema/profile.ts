@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -99,6 +100,35 @@ export const bodyMeasurement = pgTable(
   ],
 );
 
+/**
+ * One optional check-in per local day: 1-5 scales plus hours slept. Feeds the
+ * progression engine (low recovery holds loads) and the Progress tab.
+ */
+export const dailyCheckin = pgTable(
+  "daily_checkin",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    localDate: date("local_date").notNull(),
+    energy: integer("energy").notNull(),
+    soreness: integer("soreness").notNull(),
+    sleepQuality: integer("sleep_quality").notNull(),
+    sleepHours: numeric("sleep_hours", { precision: 4, scale: 1 }),
+    mood: integer("mood"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("daily_checkin_user_date_uq").on(t.userId, t.localDate),
+    check("daily_checkin_scales", sql`${t.energy} BETWEEN 1 AND 5 AND ${t.soreness} BETWEEN 1 AND 5 AND ${t.sleepQuality} BETWEEN 1 AND 5 AND (${t.mood} IS NULL OR ${t.mood} BETWEEN 1 AND 5)`),
+    check("daily_checkin_sleep_range", sql`${t.sleepHours} IS NULL OR (${t.sleepHours} BETWEEN 0 AND 24)`),
+  ],
+);
+
+export type DailyCheckin = typeof dailyCheckin.$inferSelect;
 export type BodyMeasurement = typeof bodyMeasurement.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
 export type GoalVersion = typeof goalVersion.$inferSelect;

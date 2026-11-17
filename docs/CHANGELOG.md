@@ -1,5 +1,12 @@
 # Changelog
 
+## Daily check-in and suggestions (2026-11-17)
+
+- Today asks for a 30-second check-in: energy, soreness and sleep quality on 1-5 pills plus hours slept (`daily_checkin`, migration `0006`, one row per day, editable). Low recovery (soreness 4-5 or energy 1) makes every suggestion in that day's workout hold the load (`suggest.recovery`), as the plan intended.
+- Today shows at most one deterministic suggestion (`src/features/nutrition/domain/recommendations.ts`, priority order): low recovery before a workout; little logged by mid-afternoon ("not logged is not the same as not eaten"); a protein gap with calorie headroom, offering the most protein-dense saved meal with a one-tap log; calories on target but protein short; well over target (neutral wording); tomorrow's workout prep in the evening. No rule ever advises eating less than the target or pushing loads.
+- Progress gained a Recovery card: check-ins and average energy, soreness, sleep quality and hours over the last 7 days.
+- Tests: 12 unit tests for the rules and recovery maths; Playwright `checkin.spec.ts` saves a low-recovery check-in, sees it on Today and Progress, then replaces it.
+
 ## Progress tab (Phase 4) (2026-11-17)
 
 - Body weight: log a weight for any day from the Progress tab; hero value, 7-day trend line over the measurements (4/8/12-week range), weekly rate of change from a least-squares fit over the last 4 weeks, and a value table.

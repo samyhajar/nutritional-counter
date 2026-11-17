@@ -43,6 +43,13 @@
       "when": 1794921367918,
       "tag": "0005_amusing_siren",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794934486435,
+      "tag": "0006_bright_forgotten_one",
+      "breakpoints": true
     }
   ]
 }

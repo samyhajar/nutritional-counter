@@ -8,6 +8,10 @@ import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
 import { InstallHint } from "@/components/pwa/install-hint";
+import { CheckinCard } from "@/features/checkin/components/checkin-card";
+import { toCheckinLike } from "@/features/checkin/server/queries";
+import { getCheckin } from "@/features/checkin/server/queries";
+import { pickProteinMeal, recommend } from "@/features/nutrition/domain/recommendations";
 import { MacroSummary } from "@/features/nutrition/components/macro-summary";
 import { defaultSlotFor } from "@/features/nutrition/domain/entry";
 import { logSavedMealAction } from "@/features/nutrition/server/actions";
@@ -27,19 +31,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.today") };
 }
 
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const session = await requireUserPage();
-  const [{ t, dateLocale }, profile] = await Promise.all([getI18n(), getProfile(session.userId)]);
+  const [{ t, dateLocale }, profile, sp] = await Promise.all([getI18n(), getProfile(session.userId), searchParams]);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const now = new TZDate(new Date(), timezone);
   const today = todayLocal(timezone);
   const { start, end } = weekBounds(today);
   // Every read runs concurrently; only the planned range waits for the upsert it depends on.
-  const [day, week, active, meals] = await Promise.all([
+  const [day, week, active, meals, checkin] = await Promise.all([
     getDay(session.userId, today),
     ensurePlanned(session.userId, start, 14).then(() => getPlannedRange(session.userId, start, addLocalDays(end, 7))),
     getActiveSession(session.userId),
     listSavedMeals(session.userId),
+    getCheckin(session.userId, today),
   ]);
   const slotNow = defaultSlotFor(now.getHours());
   const todays = week.find((p) => p.plannedDate === today && p.status !== "skipped");
@@ -47,6 +52,18 @@ export default async function TodayPage() {
   const template = todays ? await getTemplateById(session.userId, todays.templateId) : null;
   const name = profile?.displayName || session.name;
   const hour = now.getHours();
+  const tomorrow = week.find((p) => p.plannedDate === addLocalDays(today, 1) && p.status !== "skipped" && p.status !== "completed");
+  const reco = recommend({
+    hour,
+    entriesCount: day.entries.length,
+    kcal: day.kcal,
+    protein: day.protein,
+    proteinMeal: pickProteinMeal(meals.map((m) => ({ id: m.id, name: m.name, proteinG: m.totals.proteinG ?? 0, kcal: m.totals.kcal ?? 0 }))),
+    todayWorkout: todays ? { name: todays.template.name, completed: todays.status === "completed" } : null,
+    tomorrowWorkout: tomorrow ? { name: tomorrow.template.name } : null,
+    checkin: checkin ? toCheckinLike(checkin) : null,
+  });
+  const recoMeal = reco?.logMealId ? meals.find((m) => m.id === reco.logMealId) : undefined;
   const greeting = hour < 5 ? t("today.stillUp") : hour < 11 ? t("today.morning") : hour < 17 ? t("today.afternoon") : t("today.evening");
 
   return (
@@ -113,6 +130,25 @@ export default async function TodayPage() {
           </Link>
         </Card>
       )}
+
+      {reco ? (
+        <Card className="bg-accent-soft/30">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">{t("reco.title")}</p>
+          <p className="mt-1 text-[14px]">{t(reco.key, reco.params)}</p>
+          {recoMeal ? (
+            <form action={logSavedMealAction} className="mt-3">
+              <input type="hidden" name="mealId" value={recoMeal.id} />
+              <input type="hidden" name="date" value={today} />
+              <input type="hidden" name="slot" value={recoMeal.defaultSlot ?? slotNow} />
+              <Button type="submit" variant="secondary" size="sm">
+                {t("reco.logMeal", { name: recoMeal.name })}
+              </Button>
+            </form>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <CheckinCard checkin={checkin} date={today} error={sp.error === "checkin"} />
 
       {/* Week strip */}
       <Card className="py-3">

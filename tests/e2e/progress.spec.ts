@@ -25,15 +25,22 @@ test.describe("progress", () => {
     // The route streams in behind the loading skeleton: wait for real content before branching.
     await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
     const startToday = page.getByRole("button", { name: /^Start / });
+    const continueWorkout = page.getByRole("button", { name: "Continue workout" });
     const trainAnyway = page.getByText("Train anyway");
-    if (await startToday.count()) {
+    let started = false;
+    if (await continueWorkout.count()) {
+      await continueWorkout.first().click();
+      started = true;
+    } else if (await startToday.count()) {
       await startToday.first().click();
+      started = true;
     } else if (await trainAnyway.count()) {
       await trainAnyway.click();
       await page.getByRole("button", { name: /^(Upper|Lower) [AB]$/ }).first().click();
+      started = true;
     }
     // Otherwise today's workout is already finished (a re-run): the data below exists already.
-    if (/\/train\/session\//.test(page.url()) || (await page.getByLabel("Set 1 weight").count())) {
+    if (started) {
       await expect(page).toHaveURL(/\/train\/session\//);
       await page.getByLabel("Set 1 weight").first().fill("40");
       await page.getByLabel("Set 1 reps").first().fill("10");

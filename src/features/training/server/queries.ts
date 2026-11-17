@@ -27,6 +27,9 @@ import {
 import { addLocalDays, compareLocalDates, type LocalDate } from "@/lib/dates/local-date";
 import { getLocale } from "@/lib/i18n/server";
 
+import { recoveryOk } from "@/features/checkin/domain/recovery";
+import { getCheckin, toCheckinLike } from "@/features/checkin/server/queries";
+
 import { localizeExercise, type LocalizedExercise } from "../domain/localize";
 
 import { expectedWorkouts, missingPlanned } from "../domain/schedule";
@@ -210,10 +213,11 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
   const session = sessions[0];
   if (!session) return null;
 
-  const [introPhase, settings, locale, rows] = await Promise.all([
+  const [introPhase, settings, locale, checkin, rows] = await Promise.all([
     isIntroPhase(userId, session.localDate),
     getExerciseSettings(userId),
     getLocale(),
+    getCheckin(userId, session.localDate),
     db
       .select({ se: sessionExercise, ex: exercise })
       .from(sessionExercise)
@@ -250,6 +254,7 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
       incrementKg: Number(ex.incrementKg),
       prior: last,
       introPhase,
+      recoveryOk: recoveryOk(checkin ? toCheckinLike(checkin) : null),
     });
     exercises.push({
       ...r.se,
