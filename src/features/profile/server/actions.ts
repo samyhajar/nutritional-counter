@@ -1,11 +1,12 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import * as z from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/server";
-import { todayLocal } from "@/lib/dates/local-date";
+import { isLocalDate, todayLocal } from "@/lib/dates/local-date";
 import { getDb } from "@/lib/db/client";
 import { bodyMeasurement, goalVersion, profile } from "@/lib/db/schema";
 
@@ -105,3 +106,23 @@ export async function saveGoalsAction(_prev: ActionState, formData: FormData): P
   return { ok: true, message: "goals.saved" };
 }
 
+
+const weightInputSchema = z.object({
+  weightKg: z.coerce.number().min(20).max(400),
+  date: z.string().optional(),
+});
+
+/** Progress tab: log a body-weight measurement for a date (default today). */
+export async function logWeightAction(formData: FormData): Promise<void> {
+  const session = await requireUser();
+  const parsed = weightInputSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) redirect("/progress?error=weight");
+  const db = getDb();
+  const rows = await db.select({ timezone: profile.timezone }).from(profile).where(eq(profile.userId, session.userId)).limit(1);
+  const today = todayLocal(rows[0]?.timezone ?? "Europe/Vienna");
+  const date = parsed.data.date && isLocalDate(parsed.data.date) && parsed.data.date <= today ? parsed.data.date : today;
+  await db.insert(bodyMeasurement).values({ userId: session.userId, localDate: date, weightKg: parsed.data.weightKg.toFixed(2) });
+  revalidatePath("/progress");
+  revalidatePath("/today");
+  redirect("/progress");
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## Progress tab (Phase 4) (2026-11-17)
+
+- Body weight: log a weight for any day from the Progress tab; hero value, 7-day trend line over the measurements (4/8/12-week range), weekly rate of change from a least-squares fit over the last 4 weeks, and a value table.
+- Strength per exercise: pick any exercise with completed working sets; chart of the estimated one-rep max (Epley) per finished session, plus the last five sessions with best set.
+- Nutrition adherence: last 7 and last 30 days: days logged, average kcal and protein on logged days, days with protein target reached and calories within 10 % of target (unlogged days are never counted as zero); 30-day calories-per-day columns with the target line.
+- Training consistency: the last 8 weeks as planned-vs-done rows, week streak, total finished workouts and the next milestone (4/16/30/50/100).
+- Charts are hand-drawn SVG (no chart library in the bundle), single hue, with a tap/hover tooltip and a table view; the plot area stays left-to-right in Arabic.
+- Domain: `src/features/progress/domain/trend.ts` (rolling average, weekly rate, Epley, nutrition summary, training weeks, milestones, axis ticks) with 14 unit tests; Playwright `progress.spec.ts` finishes a workout, logs weights and checks the cards.
+
 ## Faster taps (2026-11-17)
 
 - Vercel functions now run in Frankfurt (`vercel.json` → `regions: ["fra1"]`), next to the Neon database (eu-central-1). Before, every query crossed the Atlantic from Washington (iad1): about 100 ms per round trip, 6–20 round trips per screen.
