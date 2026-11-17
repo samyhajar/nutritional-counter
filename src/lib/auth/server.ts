@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -48,8 +49,11 @@ export class ForbiddenError extends Error {
  * Data-access-layer guard. Validates the session against the database. Every
  * server action, route handler and protected page calls this and scopes all
  * queries by the returned userId; client-side guards are cosmetic.
+ *
+ * Wrapped in React `cache()` so the layout, the page and `generateMetadata` of
+ * one request share a single database lookup instead of three.
  */
-export async function getUserSession(): Promise<UserSession | null> {
+export const getUserSession = cache(async (): Promise<UserSession | null> => {
   // Read request headers before touching env/config so Next treats the route
   // as request-time (dynamic) rather than trying to prerender it.
   const requestHeaders = await headers();
@@ -61,7 +65,7 @@ export async function getUserSession(): Promise<UserSession | null> {
     name: session.user.name,
     sessionId: session.session.id,
   };
-}
+});
 
 /** For server actions and route handlers: throws instead of redirecting. */
 export async function requireUser(): Promise<UserSession> {

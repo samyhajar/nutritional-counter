@@ -23,9 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AddFoodPage({ searchParams }: PageProps<"/food/add">) {
   const session = await requireUserPage();
-  const i18n = await getI18n();
+  const [i18n, profile] = await Promise.all([getI18n(), getProfile(session.userId)]);
   const { t } = i18n;
-  const profile = await getProfile(session.userId);
   const sp = await searchParams;
   const date = typeof sp.date === "string" && isLocalDate(sp.date) ? sp.date : todayLocal(profile?.timezone ?? "Europe/Vienna");
   const slot = (["breakfast", "lunch", "dinner", "snack"].includes(String(sp.slot)) ? String(sp.slot) : "snack") as MealSlot;

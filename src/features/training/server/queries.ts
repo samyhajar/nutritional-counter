@@ -144,22 +144,20 @@ export async function ensurePlanned(userId: string, from: LocalDate, days: numbe
 
 export async function getPlannedRange(userId: string, from: LocalDate, to: LocalDate): Promise<PlannedWithTemplate[]> {
   const db = getDb();
+  // One round trip: the non-abandoned session (if any) is joined in directly.
   const rows = await db
-    .select({ p: plannedWorkout, t: workoutTemplate })
+    .select({ p: plannedWorkout, t: workoutTemplate, sessionId: workoutSession.id, sessionStatus: workoutSession.status })
     .from(plannedWorkout)
     .innerJoin(workoutTemplate, eq(workoutTemplate.id, plannedWorkout.templateId))
+    .leftJoin(workoutSession, and(eq(workoutSession.plannedWorkoutId, plannedWorkout.id), eq(workoutSession.userId, userId), ne(workoutSession.status, "abandoned")))
     .where(and(eq(plannedWorkout.userId, userId), gte(plannedWorkout.plannedDate, from), lte(plannedWorkout.plannedDate, to)))
     .orderBy(asc(plannedWorkout.plannedDate), asc(plannedWorkout.plannedTime));
-  if (rows.length === 0) return [];
-  const sessions = await db
-    .select({ id: workoutSession.id, status: workoutSession.status, plannedWorkoutId: workoutSession.plannedWorkoutId })
-    .from(workoutSession)
-    .where(and(eq(workoutSession.userId, userId), inArray(workoutSession.plannedWorkoutId, rows.map((r) => r.p.id)), ne(workoutSession.status, "abandoned")));
-  return rows.map((r) => ({
-    ...r.p,
-    template: r.t,
-    session: sessions.find((s) => s.plannedWorkoutId === r.p.id) ?? null,
-  }));
+  const out: PlannedWithTemplate[] = [];
+  for (const r of rows) {
+    if (out.some((x) => x.id === r.p.id)) continue; // a planned row with more than one session keeps the first
+    out.push({ ...r.p, template: r.t, session: r.sessionId && r.sessionStatus ? { id: r.sessionId, status: r.sessionStatus } : null });
+  }
+  return out;
 }
 
 export async function getPlannedById(userId: string, id: string): Promise<PlannedWithTemplate | null> {
@@ -223,20 +221,27 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
       .where(eq(sessionExercise.sessionId, sessionId))
       .orderBy(asc(sessionExercise.sort)),
   ]);
-  const sets = rows.length
-    ? await db
-        .select()
-        .from(workoutSet)
-        .where(inArray(workoutSet.sessionExerciseId, rows.map((r) => r.se.id)))
-        .orderBy(asc(workoutSet.setIndex))
-    : [];
   const subIds = rows.map((r) => r.se.substitutedForId).filter((id): id is string => Boolean(id));
-  const subs = subIds.length ? await db.select().from(exercise).where(inArray(exercise.id, subIds)) : [];
+  const [sets, subs] = await Promise.all([
+    rows.length
+      ? db
+          .select()
+          .from(workoutSet)
+          .where(inArray(workoutSet.sessionExerciseId, rows.map((r) => r.se.id)))
+          .orderBy(asc(workoutSet.setIndex))
+      : [],
+    subIds.length ? db.select().from(exercise).where(inArray(exercise.id, subIds)) : [],
+  ]);
 
+  const lastByExercise = await getLastPerformances(
+    userId,
+    rows.map((r) => r.se.exerciseId),
+    session.id,
+  );
   const exercises: SessionExerciseDetail[] = [];
   for (const r of rows) {
     const ex = localizeExercise(applySetting(r.ex, settings.get(r.ex.id)), locale);
-    const last = await getLastPerformance(userId, r.se.exerciseId, session.id);
+    const last = lastByExercise.get(r.se.exerciseId) ?? null;
     const timed = r.se.timeMaxSeconds !== null && r.se.timeMaxSeconds > 0;
     const suggestion = suggestNext({
       mode: timed ? "time" : "reps",
@@ -259,6 +264,56 @@ export async function getSessionDetail(userId: string, sessionId: string): Promi
     });
   }
   return { ...session, exercises, introPhase };
+}
+
+/**
+ * Last finished performance for many exercises in two round trips (one
+ * DISTINCT ON lookup plus one sets fetch) instead of two per exercise.
+ */
+export async function getLastPerformances(userId: string, exerciseIds: string[], excludeSessionId?: string): Promise<Map<string, PriorPerformance>> {
+  const result = new Map<string, PriorPerformance>();
+  const ids = Array.from(new Set(exerciseIds));
+  if (ids.length === 0) return result;
+  const db = getDb();
+  const latest = await db
+    .selectDistinctOn([sessionExercise.exerciseId], { se: sessionExercise, s: workoutSession })
+    .from(sessionExercise)
+    .innerJoin(workoutSession, eq(workoutSession.id, sessionExercise.sessionId))
+    .where(
+      and(
+        eq(workoutSession.userId, userId),
+        eq(workoutSession.status, "finished"),
+        inArray(sessionExercise.exerciseId, ids),
+        eq(sessionExercise.skipped, false),
+        excludeSessionId ? ne(workoutSession.id, excludeSessionId) : undefined,
+      ),
+    )
+    .orderBy(asc(sessionExercise.exerciseId), desc(workoutSession.localDate), desc(workoutSession.startedAt));
+  if (latest.length === 0) return result;
+  const sets = await db
+    .select()
+    .from(workoutSet)
+    .where(inArray(workoutSet.sessionExerciseId, latest.map((r) => r.se.id)))
+    .orderBy(asc(workoutSet.setIndex));
+  for (const r of latest) {
+    result.set(r.se.exerciseId, {
+      date: r.s.localDate,
+      painFlag: r.se.painFlag,
+      sets: sets.filter((x) => x.sessionExerciseId === r.se.id).map(toPriorSet),
+    });
+  }
+  return result;
+}
+
+function toPriorSet(s: WorkoutSet): PriorPerformance["sets"][number] {
+  return {
+    setType: s.setType,
+    completed: s.completed,
+    weightKg: s.weightKg === null ? null : Number(s.weightKg),
+    reps: s.reps,
+    durationSeconds: s.durationSeconds,
+    rir: s.rir === null ? null : Number(s.rir),
+  };
 }
 
 /** Working sets from the most recent finished session (before `excludeSessionId`) that included the exercise. */

@@ -23,15 +23,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TrainPage() {
   const session = await requireUserPage();
-  const i18n = await getI18n();
+  const [i18n, profile] = await Promise.all([getI18n(), getProfile(session.userId)]);
   const { t } = i18n;
-  const profile = await getProfile(session.userId);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
   const { start } = weekBounds(today);
   const end = addLocalDays(start, 13);
-  await ensurePlanned(session.userId, start, 14);
   const [planned, active, templates, recent, rules] = await Promise.all([
-    getPlannedRange(session.userId, start, end),
+    ensurePlanned(session.userId, start, 14).then(() => getPlannedRange(session.userId, start, end)),
     getActiveSession(session.userId),
     listTemplates(session.userId),
     listSessions(session.userId, 5),

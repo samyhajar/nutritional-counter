@@ -1,5 +1,14 @@
 # Changelog
 
+## Faster taps (2026-11-17)
+
+- Vercel functions now run in Frankfurt (`vercel.json` → `regions: ["fra1"]`), next to the Neon database (eu-central-1). Before, every query crossed the Atlantic from Washington (iad1): about 100 ms per round trip, 6–20 round trips per screen.
+- `src/app/(app)/loading.tsx` (and one for onboarding): a prefetched skeleton. Dynamic routes are never prefetched without a loading boundary, so every tab tap used to block on the full server render. Guarded by `tests/e2e/navigation.spec.ts`.
+- Session, profile and locale lookups are deduplicated per request with React `cache()`; the app layout and the page used to each validate the session and read the profile.
+- Query waterfalls flattened: Today and Train run all reads concurrently (the planned-week upsert only gates the planned range); the live-workout screen fetches last performances for all exercises in two queries (`DISTINCT ON`) instead of two per exercise, sets and substitutions in parallel; planned range joins its session; saved meals fetch items and servings in parallel.
+- The Arabic font is no longer preloaded on every page for every language.
+- `scripts/measure-pages.ts` times authenticated screens against a deployment (see OPERATIONS → Performance).
+
 ## Three languages and the exercise library (2026-11-17)
 
 - UI in English, German and Arabic (right-to-left layout, Noto Sans Arabic). Switcher on the login and register pages and in Settings; the choice is stored in a cookie and on the profile, synced at sign-in. Dates follow the language (date-fns locales).

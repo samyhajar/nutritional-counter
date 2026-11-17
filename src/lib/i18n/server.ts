@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { ar as dfAr, de as dfDe, enGB as dfEn } from "date-fns/locale";
 import { cookies, headers } from "next/headers";
 
@@ -13,13 +14,13 @@ const DATE_LOCALES = { en: dfEn, de: dfDe, ar: dfAr } as const;
  * switcher and synced from the profile after sign-in), else the browser's
  * Accept-Language, else English.
  */
-export async function getLocale(): Promise<Locale> {
+export const getLocale = cache(async (): Promise<Locale> => {
   const store = await cookies();
   const fromCookie = store.get(LOCALE_COOKIE)?.value;
   if (isLocale(fromCookie)) return fromCookie;
   const requestHeaders = await headers();
   return negotiateLocale(requestHeaders.get("accept-language")) ?? DEFAULT_LOCALE;
-}
+});
 
 export interface I18n {
   locale: Locale;

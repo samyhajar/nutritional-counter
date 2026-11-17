@@ -1,15 +1,17 @@
 import "server-only";
 
+import { cache } from "react";
 import { and, desc, eq, lte } from "drizzle-orm";
 
 import { getDb } from "@/lib/db/client";
 import { bodyMeasurement, goalVersion, profile } from "@/lib/db/schema";
 import type { LocalDate } from "@/lib/dates/local-date";
 
-export async function getProfile(userId: string) {
+/** Deduplicated per request: the app layout and the page both need it. */
+export const getProfile = cache(async (userId: string) => {
   const rows = await getDb().select().from(profile).where(eq(profile.userId, userId)).limit(1);
   return rows[0] ?? null;
-}
+});
 
 /** The goal version in force on a given local date (latest effective_from <= date). */
 export async function getGoalFor(userId: string, date: LocalDate) {

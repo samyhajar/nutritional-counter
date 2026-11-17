@@ -21,9 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const session = await requireUserPage();
-  const i18n = await getI18n();
+  const [i18n, profile] = await Promise.all([getI18n(), getProfile(session.userId)]);
   const { t, dateLocale } = i18n;
-  const profile = await getProfile(session.userId);
   const today = todayLocal(profile?.timezone ?? "Europe/Vienna");
   const sp = await searchParams;
   const requested = typeof sp.date === "string" ? sp.date : today;

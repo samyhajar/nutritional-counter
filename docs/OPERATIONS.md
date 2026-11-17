@@ -67,6 +67,15 @@ Last restore drill: not yet performed.
 - "Delete all my data" in Settings removes every owner-scoped row and sessions; the auth user remains so the owner can sign in again.
 - Export: Settings → Export produces a zip with JSON and CSV for every table.
 
+## Performance
+
+- **Keep the function region next to the database.** `vercel.json` pins functions to `fra1` because Neon runs in `eu-central-1`. If the database ever moves, move this too. A Hobby project may select exactly one region; the dashboard equivalent is Settings → Functions → Function Regions. Check with `curl -sI https://nutritional-counter.vercel.app/api/health | grep -i x-vercel-id`: the second code is the function region.
+- **Neon Free scales to zero after 5 minutes idle** (fixed on the Free plan). The first tap after a pause pays a few hundred milliseconds extra; that is expected, not a regression.
+- **Every app screen must stay inside a loading boundary** (`src/app/(app)/loading.tsx`). Dynamic routes are not prefetched without one, so tab taps would block again. `tests/e2e/navigation.spec.ts` fails if the prefetch disappears.
+- **No sequential awaits in pages.** `requireUserPage()` first (it is cached per request), then one `Promise.all` for everything else. Query helpers should return in at most two round trips.
+- **Measure before and after:** `PROBE_EMAIL=… PROBE_PASSWORD=… pnpm tsx scripts/measure-pages.ts https://nutritional-counter.vercel.app [/path …]` prints three timings per screen (server time as seen from this machine). Use a throwaway account; the sign-in rate limit is 10 per minute per IP.
+- Reference: `node_modules/next/dist/docs/01-app/02-guides/prefetching.md`, `…/instant-navigation.md`. Full Cache Components + Partial Prefetching adoption is the next step if screens still feel slow; it needs `cacheComponents: true` and `use cache: private` around cookie-dependent data.
+
 ## Monitoring
 
 - Vercel function logs record action name, duration and error class only.

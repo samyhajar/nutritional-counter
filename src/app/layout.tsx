@@ -10,7 +10,9 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const notoArabic = Noto_Sans_Arabic({ variable: "--font-noto-arabic", subsets: ["arabic"], weight: ["400", "500", "600", "700"] });
+// Not preloaded: it is only used when the UI is Arabic, and preloading pushed
+// four font files into every page load for every language.
+const notoArabic = Noto_Sans_Arabic({ variable: "--font-noto-arabic", subsets: ["arabic"], weight: ["400", "500", "600", "700"], preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Nutritional Counter", template: "%s · Nutritional Counter" },

@@ -157,13 +157,20 @@ export async function listSavedMeals(userId: string): Promise<SavedMealWithItems
     .where(and(eq(savedMeal.userId, userId), isNull(savedMeal.deletedAt)))
     .orderBy(desc(savedMeal.useCount), asc(savedMeal.name));
   if (meals.length === 0) return [];
-  const items = await db
-    .select({ it: savedMealItem, food: foodItem })
-    .from(savedMealItem)
-    .innerJoin(foodItem, eq(foodItem.id, savedMealItem.foodItemId))
-    .where(inArray(savedMealItem.savedMealId, meals.map((m) => m.id)))
-    .orderBy(asc(savedMealItem.sort));
-  const servingRows = items.length ? await db.select().from(foodServing).where(inArray(foodServing.foodItemId, items.map((i) => i.food.id))) : [];
+  const mealIds = meals.map((m) => m.id);
+  // Items and their foods' servings in parallel (the servings query selects the food ids itself).
+  const [items, servingRows] = await Promise.all([
+    db
+      .select({ it: savedMealItem, food: foodItem })
+      .from(savedMealItem)
+      .innerJoin(foodItem, eq(foodItem.id, savedMealItem.foodItemId))
+      .where(inArray(savedMealItem.savedMealId, mealIds))
+      .orderBy(asc(savedMealItem.sort)),
+    db
+      .select()
+      .from(foodServing)
+      .where(inArray(foodServing.foodItemId, db.select({ id: savedMealItem.foodItemId }).from(savedMealItem).where(inArray(savedMealItem.savedMealId, mealIds)))),
+  ]);
   return meals.map((m) => {
     const mine = items
       .filter((i) => i.it.savedMealId === m.id)

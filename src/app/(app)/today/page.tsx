@@ -29,16 +29,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TodayPage() {
   const session = await requireUserPage();
-  const { t, dateLocale } = await getI18n();
-  const profile = await getProfile(session.userId);
+  const [{ t, dateLocale }, profile] = await Promise.all([getI18n(), getProfile(session.userId)]);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const now = new TZDate(new Date(), timezone);
   const today = todayLocal(timezone);
   const { start, end } = weekBounds(today);
-  await ensurePlanned(session.userId, start, 14);
+  // Every read runs concurrently; only the planned range waits for the upsert it depends on.
   const [day, week, active, meals] = await Promise.all([
     getDay(session.userId, today),
-    getPlannedRange(session.userId, start, addLocalDays(end, 7)),
+    ensurePlanned(session.userId, start, 14).then(() => getPlannedRange(session.userId, start, addLocalDays(end, 7))),
     getActiveSession(session.userId),
     listSavedMeals(session.userId),
   ]);
