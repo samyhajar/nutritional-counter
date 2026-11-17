@@ -36,6 +36,7 @@ export default async function LoginPage() {
             {t("auth.createAccount")}
           </Link>
         </p>
+        <p className="mt-2 text-center text-[13px] text-fg-muted">{t("auth.forgotPassword")}</p>
         <LanguageSwitcher className="mt-8" />
       </div>
     </main>

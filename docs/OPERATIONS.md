@@ -38,6 +38,14 @@ pnpm owner:provision            # interactive; --force when accounts already exi
 
 Prompts for email, name and password, creates the user, seeds their program and prints the user id. Automation only: `OWNER_EMAIL=… OWNER_NAME=… OWNER_PASSWORD=… pnpm owner:provision --force` creates the user without prompts; the verification flow uses this with a throwaway account and removes it afterwards with `pnpm tsx scripts/remove-user.ts --email … --yes` (cascades to every row the account owns).
 
+**No email is sent, ever.** Registration needs no verification mail and there is no self-service "forgot password". The login screen tells people to ask you. To reset a password:
+
+```
+pnpm user:reset-password --email someone@example.com
+```
+
+This sets a random four-word temporary password, prints it once, and signs the account out of every device. Pass it on through a channel you trust (in person, a message they already use) and ask them to change it under Settings › Security › Change password, which also signs out their other devices. `NEW_PASSWORD=… pnpm user:reset-password --email …` uses a password you choose instead (12+ characters, only in the environment of that one command). Run it against production by having `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env.local` point at the production branch (`neon env pull`), as for migrations.
+
 What is shared between accounts: the exercise library (images, cues) and the food catalog (Swiss table, cached Open Food Facts products, the generic whey). Everything else (templates, weekly rules, sessions, diary, saved meals, custom foods, favorites, exercise increments/notes, goals) is per account.
 
 ## Languages

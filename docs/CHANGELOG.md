@@ -1,5 +1,11 @@
 # Changelog
 
+## Passwords without email (2026-11-17)
+
+- The app never sends email: registration needs no verification and there is no self-service reset. The login screen now says so and points people to the person who runs the app.
+- `pnpm user:reset-password --email …` sets a random four-word temporary password, prints it once and signs the account out everywhere (`scripts/reset-password.ts`, via Better Auth's own hashing).
+- Settings › Security gained "Change password" (current, new, repeat; 12+ characters), which also signs out other devices. Playwright `password.spec.ts` changes the password, signs in with the new one and restores it.
+
 ## Daily check-in and suggestions (2026-11-17)
 
 - Today asks for a 30-second check-in: energy, soreness and sleep quality on 1-5 pills plus hours slept (`daily_checkin`, migration `0006`, one row per day, editable). Low recovery (soreness 4-5 or energy 1) makes every suggestion in that day's workout hold the load (`suggest.recovery`), as the plan intended.

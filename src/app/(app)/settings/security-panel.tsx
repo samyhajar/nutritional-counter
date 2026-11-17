@@ -2,10 +2,11 @@
 
 import { Fingerprint, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
 import { useClientValue } from "@/lib/hooks/use-client-value";
 import { useI18n } from "@/lib/i18n/client";
@@ -89,6 +90,8 @@ export function SecurityPanel({ passkeys }: { passkeys: PasskeyRow[] }) {
 
       {message ? <p className="mt-2 text-[13px] text-accent">{message}</p> : null}
 
+      <ChangePasswordForm />
+
       <div className="mt-3 flex flex-col gap-2">
         {supported ? (
           <Button variant="secondary" full onClick={addPasskey} disabled={busy}>
@@ -103,6 +106,99 @@ export function SecurityPanel({ passkeys }: { passkeys: PasskeyRow[] }) {
         </Button>
       </div>
     </Card>
+  );
+}
+
+/**
+ * Password change while signed in. The app sends no email, so this and the
+ * owner's terminal reset are the only ways to get a new password.
+ */
+function ChangePasswordForm() {
+  const { t } = useI18n();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirmNext, setConfirmNext] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setDone(false);
+    if (next.length < 12) {
+      setError(t("security.passwordShort"));
+      return;
+    }
+    if (next !== confirmNext) {
+      setError(t("security.passwordMismatch"));
+      return;
+    }
+    setBusy(true);
+    const result = await authClient.changePassword({
+      currentPassword: current,
+      newPassword: next,
+      revokeOtherSessions: true,
+    });
+    setBusy(false);
+    if (result.error) {
+      setError(result.error.status === 400 ? t("security.passwordWrong") : t("security.passwordFailed"));
+      return;
+    }
+    setCurrent("");
+    setNext("");
+    setConfirmNext("");
+    setDone(true);
+  }
+
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer text-[13px] text-accent">{t("security.changePassword")}</summary>
+      <form onSubmit={submit} className="mt-3 flex flex-col gap-3" noValidate>
+        <Field label={t("security.currentPassword")} htmlFor="current-password">
+          <Input
+            id="current-password"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+        </Field>
+        <Field label={t("security.newPassword")} htmlFor="new-password" hint={t("register.passwordHint")}>
+          <Input
+            id="new-password"
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        </Field>
+        <Field label={t("security.confirmPassword")} htmlFor="confirm-password" error={error ?? undefined}>
+          <Input
+            id="confirm-password"
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirmNext}
+            onChange={(e) => setConfirmNext(e.target.value)}
+          />
+        </Field>
+        {done ? (
+          <p role="status" className="text-[13px] text-accent">
+            {t("security.passwordChanged")}
+          </p>
+        ) : null}
+        <Button type="submit" variant="secondary" full disabled={busy}>
+          {busy ? t("security.changingPassword") : t("security.changePassword")}
+        </Button>
+      </form>
+    </details>
   );
 }
 
