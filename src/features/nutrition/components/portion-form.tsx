@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { initialActionState } from "@/features/profile/action-state";
 import { useI18n } from "@/lib/i18n/client";
-import { cn } from "@/lib/utils/cn";
 
 import { buildSnapshot, SLOT_ORDER, type FoodLike, type MealSlot } from "../domain/entry";
 import { saveEntryAction } from "../server/actions";
+import { MACRO_COLOR } from "./macro-summary";
 
 export interface PortionFood extends FoodLike {
   id: string;
@@ -126,10 +126,10 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
               {preview.gramsTotal} {t("unit.g")} {preview.energyOrigin === "computed_4_4_9" ? `· ${t("portion.computed")}` : ""}
             </p>
             <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-              <Stat label={t("unit.kcal")} v={preview.amounts.kcal} />
-              <Stat label={t("macro.protein")} v={preview.amounts.proteinG} unit={t("unit.g")} accent />
-              <Stat label={t("macro.carbs")} v={preview.amounts.carbsG} unit={t("unit.g")} />
-              <Stat label={t("macro.fat")} v={preview.amounts.fatG} unit={t("unit.g")} />
+              <Stat label={t("unit.kcal")} v={preview.amounts.kcal} color={MACRO_COLOR.energy} />
+              <Stat label={t("macro.protein")} v={preview.amounts.proteinG} unit={t("unit.g")} color={MACRO_COLOR.protein} />
+              <Stat label={t("macro.carbs")} v={preview.amounts.carbsG} unit={t("unit.g")} color={MACRO_COLOR.carbs} />
+              <Stat label={t("macro.fat")} v={preview.amounts.fatG} unit={t("unit.g")} color={MACRO_COLOR.fat} />
             </div>
           </>
         ) : (
@@ -153,9 +153,9 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
   );
 }
 
-function Stat({ label, v, unit = "", accent = false }: { label: string; v: number | null; unit?: string; accent?: boolean }) {
+function Stat({ label, v, unit = "", color }: { label: string; v: number | null; unit?: string; color: string }) {
   return (
-    <div className={cn("rounded-panel py-2", accent && "bg-accent-soft")}>
+    <div className="rounded-panel border-t-2 bg-surface-raised py-2" style={{ borderColor: color }}>
       <p className="text-[22px] font-medium leading-tight">
         {v === null ? "–" : Math.round(v)}
         {v === null ? "" : unit}

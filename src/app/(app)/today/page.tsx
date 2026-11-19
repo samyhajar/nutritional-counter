@@ -72,7 +72,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
 
       {/* Training */}
       {active ? (
-        <Card className="border-fg">
+        <Card className="border-accent bg-accent-soft">
           <CardLabel>{t("today.inProgress")}</CardLabel>
           <CardTitle className="mt-1 text-[22px]">{active.templateName}</CardTitle>
           <Link href={`/train/session/${active.id}`} className="btn btn-primary btn-lg mt-4 w-full">
@@ -80,7 +80,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           </Link>
         </Card>
       ) : todays && template ? (
-        <Card>
+        <Card className={todays.status === "completed" ? undefined : "bg-accent-soft"}>
           <CardLabel>{todays.status === "completed" ? t("today.doneToday") : t("today.today")}</CardLabel>
           <CardTitle className="mt-1 text-[22px]">{template.name}</CardTitle>
           <CardHint className="mt-1">
@@ -162,7 +162,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               <li key={date} className={cn("rounded-panel py-1.5", isToday && "bg-accent-soft")}>
                 <p className="text-[13px] font-medium text-fg-muted">{format(d, "EEEEE", { locale: dateLocale })}</p>
                 <p className="text-[16px] font-medium tabular">{format(d, "d", { locale: dateLocale })}</p>
-                <p className={cn("mt-0.5 text-[13px] leading-tight", main?.status === "completed" ? "text-fg" : main?.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
+                <p className={cn("mt-0.5 text-[13px] leading-tight", main?.status === "completed" ? "font-medium text-ok" : main?.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
                   {main ? shortName(main.template.name) : "–"}
                 </p>
               </li>

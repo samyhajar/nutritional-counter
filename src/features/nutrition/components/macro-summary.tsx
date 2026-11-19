@@ -13,6 +13,14 @@ interface MacroSummaryProps {
   compact?: boolean;
 }
 
+/** The four macros keep one colour each across the app (tokens --c-protein … --c-fat). */
+export const MACRO_COLOR = {
+  protein: "var(--c-protein)",
+  energy: "var(--c-energy)",
+  carbs: "var(--c-carbs)",
+  fat: "var(--c-fat)",
+} as const;
+
 /** Protein ring as the primary metric, energy/carbs/fat as bars. Over-target is labelled, never a negative number. */
 export function MacroSummary({ protein, kcal, carbs, fat, incomplete = [], compact = false }: MacroSummaryProps) {
   const { t } = useI18n();
@@ -31,11 +39,11 @@ export function MacroSummary({ protein, kcal, carbs, fat, incomplete = [], compa
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={protein.over > 0 ? "var(--warn)" : "var(--accent)"}
+            stroke={protein.over > 0 ? "var(--warn)" : MACRO_COLOR.protein}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={c}
-            strokeDashoffset={c * (1 - protein.ratio)}
+            strokeDashoffset={c * (1 - Math.min(1, protein.ratio))}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
             className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
           />
@@ -46,21 +54,22 @@ export function MacroSummary({ protein, kcal, carbs, fat, incomplete = [], compa
         </div>
       </div>
       <dl className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <Line label={t("macro.protein")} unit={t("unit.g")} p={protein} accent incomplete={incomplete.includes("proteinG")} />
-        <Line label={t("macro.energy")} unit={t("unit.kcal")} p={kcal} incomplete={incomplete.includes("kcal")} />
-        <Line label={t("macro.carbs")} unit={t("unit.g")} p={carbs} incomplete={incomplete.includes("carbsG")} />
-        <Line label={t("macro.fat")} unit={t("unit.g")} p={fat} incomplete={incomplete.includes("fatG")} />
+        <Line label={t("macro.protein")} unit={t("unit.g")} p={protein} color={MACRO_COLOR.protein} incomplete={incomplete.includes("proteinG")} />
+        <Line label={t("macro.energy")} unit={t("unit.kcal")} p={kcal} color={MACRO_COLOR.energy} incomplete={incomplete.includes("kcal")} />
+        <Line label={t("macro.carbs")} unit={t("unit.g")} p={carbs} color={MACRO_COLOR.carbs} incomplete={incomplete.includes("carbsG")} />
+        <Line label={t("macro.fat")} unit={t("unit.g")} p={fat} color={MACRO_COLOR.fat} incomplete={incomplete.includes("fatG")} />
       </dl>
     </div>
   );
 }
 
-function Line({ label, unit, p, accent = false, incomplete }: { label: string; unit: string; p: GoalProgress; accent?: boolean; incomplete: boolean }) {
+function Line({ label, unit, p, color, incomplete }: { label: string; unit: string; p: GoalProgress; color: string; incomplete: boolean }) {
   const { t } = useI18n();
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-[13px] tabular">
-        <dt className="font-medium text-fg-muted">
+        <dt className="flex items-center gap-1.5 font-medium text-fg-muted">
+          <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
           {label}
           {incomplete ? <span title={t("macro.incompleteTitle")}> *</span> : null}
         </dt>
@@ -74,7 +83,7 @@ function Line({ label, unit, p, accent = false, incomplete }: { label: string; u
         </dd>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ring-track">
-        <div className={accent ? "h-full rounded-full bg-accent" : "h-full rounded-full bg-fg-muted/60"} style={{ width: `${Math.round(Math.min(1, p.ratio) * 100)}%` }} />
+        <div className="h-full rounded-full" style={{ width: `${Math.round(Math.min(1, p.ratio) * 100)}%`, background: p.over > 0 ? "var(--warn)" : color }} />
       </div>
     </div>
   );

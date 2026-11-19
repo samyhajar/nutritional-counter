@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
@@ -12,6 +13,7 @@ import { listActiveRules, listTemplates } from "@/features/training/server/queri
 import { getAuth, requireUserPage } from "@/lib/auth/server";
 import { todayLocal } from "@/lib/dates/local-date";
 import { getI18n } from "@/lib/i18n/server";
+import { getTheme } from "@/lib/theme/server";
 
 import { SecurityPanel, type PasskeyRow } from "./security-panel";
 
@@ -22,8 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   const session = await requireUserPage();
-  const { t } = await getI18n();
-  const profile = await getProfile(session.userId);
+  const [{ t }, theme, profile] = await Promise.all([getI18n(), getTheme(), getProfile(session.userId)]);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const today = todayLocal(timezone);
   const [goal, history, passkeyList, templates, rules] = await Promise.all([
@@ -42,6 +43,12 @@ export default async function SettingsPage() {
         <CardTitle>{t("settings.language")}</CardTitle>
         <CardText className="mt-1">{t("settings.languageHint")}</CardText>
         <LanguageSwitcher className="mt-4" />
+      </Card>
+
+      <Card>
+        <CardTitle>{t("settings.appearance")}</CardTitle>
+        <CardText className="mt-1">{t("settings.appearanceHint")}</CardText>
+        <ThemeSwitcher theme={theme} className="mt-4" />
       </Card>
 
       <Card>

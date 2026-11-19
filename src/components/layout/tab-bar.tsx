@@ -60,7 +60,7 @@ export function TabBar() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full min-h-11 flex-col items-center justify-center gap-1 text-[13px] font-medium leading-none transition-colors duration-[var(--m-out)]",
-                  active ? "text-fg" : "text-fg-muted hover:text-fg",
+                  active ? "text-accent" : "text-fg-muted hover:text-fg",
                 )}
               >
                 <Icon className="size-6" strokeWidth={active ? 2.2 : 1.8} aria-hidden />

@@ -70,7 +70,7 @@ export async function CheckinCard({
                   : t("checkin.doneHours", { hours: like.sleepHours }),
             })}
           </CardHint>
-          <CardText className={recoveryOk(like) ? "mt-2" : "mt-2 text-warn"}>
+          <CardText className={recoveryOk(like) ? "mt-2 font-medium text-ok" : "mt-2 font-medium text-warn"}>
             {recoveryOk(like)
               ? t("checkin.recoveryOk")
               : t("checkin.recoveryLow")}

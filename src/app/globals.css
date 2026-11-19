@@ -18,48 +18,68 @@
 */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --surface: #f4f4f4;
-  --surface-raised: #ffffff;
-  --fg: #111111;
-  --fg-muted: #6b6b6b;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-raised: #f5f7fb;
+  --fg: #111318;
+  --fg-muted: #656b78;
   --accent: #1a4be0;
   --accent-fg: #ffffff;
+  --ok: #1f8a4c;
   --warn: #8a5a00;
-  --danger: color-mix(in oklab, #d92d20 72%, #111111);
+  --danger: color-mix(in oklab, #d92d20 72%, #111318);
+  /* the four macros, validated as a categorical set on the card surface (dataviz) */
+  --c-protein: #1a4be0;
+  --c-energy: #c97d10;
+  --c-carbs: #0c9c8f;
+  --c-fat: #d8553d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111111;
-    --surface: #1e1e1e;
-    --surface-raised: #111111;
-    --fg: #ffffff;
-    --fg-muted: #9a9a9a;
-    --accent: #ffffff;
-    --accent-fg: #111111;
+    --bg: #0f1218;
+    --surface: #181c25;
+    --surface-raised: #0f1218;
+    --fg: #f3f4f7;
+    --fg-muted: #9aa0ad;
+    --accent: #4f86ec;
+    --accent-fg: #0f1218;
+    --ok: #4cc47f;
     --warn: #e0b04a;
     --danger: color-mix(in oklab, #d92d20 62%, #ffffff);
+    --c-protein: #4f86ec;
+    --c-energy: #c2821a;
+    --c-carbs: #27a89b;
+    --c-fat: #df6447;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #111111;
-  --surface: #1e1e1e;
-  --surface-raised: #111111;
-  --fg: #ffffff;
-  --fg-muted: #9a9a9a;
-  --accent: #ffffff;
-  --accent-fg: #111111;
+  color-scheme: dark;
+  --bg: #0f1218;
+  --surface: #181c25;
+  --surface-raised: #0f1218;
+  --fg: #f3f4f7;
+  --fg-muted: #9aa0ad;
+  --accent: #4f86ec;
+  --accent-fg: #0f1218;
+  --ok: #4cc47f;
   --warn: #e0b04a;
   --danger: color-mix(in oklab, #d92d20 62%, #ffffff);
+  --c-protein: #4f86ec;
+  --c-energy: #c2821a;
+  --c-carbs: #27a89b;
+  --c-fat: #df6447;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 :root {
   /* derived once from the ink, so both themes share one rule */
   --border: color-mix(in oklab, var(--fg) 11%, transparent);
   --border-strong: color-mix(in oklab, var(--fg) 20%, transparent);
-  --accent-soft: color-mix(in oklab, var(--accent) 10%, var(--bg));
+  --accent-soft: color-mix(in oklab, var(--accent) 9%, var(--surface));
   --ring-track: color-mix(in oklab, var(--fg) 10%, transparent);
 
   /* motion (motion.md): one UI ease-out, no overshoot */
@@ -82,7 +102,12 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-protein: var(--c-protein);
+  --color-energy: var(--c-energy);
+  --color-carbs: var(--c-carbs);
+  --color-fat: var(--c-fat);
   --color-danger: var(--danger);
   --color-ring-track: var(--ring-track);
   --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
@@ -430,7 +455,7 @@ p {
     height: 2px;
     width: var(--w, 0px);
     border-radius: 999px;
-    background: var(--fg);
+    background: var(--accent);
     pointer-events: none;
     transform: translateX(var(--x, 0px));
     transition: transform var(--m-slide) var(--ease-io);

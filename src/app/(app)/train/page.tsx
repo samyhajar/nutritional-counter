@@ -47,7 +47,7 @@ export default async function TrainPage() {
   return (
     <Screen title={t("train.title")} subtitle={week.planned ? t("train.weekDone", { done: week.completed, planned: week.planned }) : t("train.noneThisWeek")}>
       {active ? (
-        <Card className="border-fg">
+        <Card className="border-accent bg-accent-soft">
           <CardTitle>{t("train.inProgress")}</CardTitle>
           <CardHint className="mt-1">
             {active.templateName} · {t("train.started", { time: format(active.startedAt, "HH:mm") })}
@@ -210,7 +210,7 @@ function WeekList({ items, today, i18n }: { items: Awaited<ReturnType<typeof get
                   {p.variant === "short" ? ` · ${t("train.short")}` : ""}
                 </p>
               </div>
-              <span className={cn("text-[13px] font-medium", p.status === "completed" ? "text-fg" : p.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
+              <span className={cn("text-[13px] font-medium", p.status === "completed" ? "text-ok" : p.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
                 {t(`status.${p.status}`)}
               </span>
             </Link>

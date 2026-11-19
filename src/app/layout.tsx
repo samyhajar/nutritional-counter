@@ -5,6 +5,8 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import { I18nProvider } from "@/lib/i18n/client";
 import { localeDir } from "@/lib/i18n/locales";
 import { getLocale } from "@/lib/i18n/server";
+import { getTheme } from "@/lib/theme/server";
+import { THEME_GROUND } from "@/lib/theme/theme";
 
 import "./globals.css";
 
@@ -32,22 +34,37 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  interactiveWidget: "resizes-content",
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#111111" },
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-  ],
-};
+/** The browser chrome follows the chosen theme; with "system" it follows the device. */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getTheme();
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    interactiveWidget: "resizes-content",
+    themeColor:
+      theme === "system"
+        ? [
+            { media: "(prefers-color-scheme: dark)", color: THEME_GROUND.dark },
+            { media: "(prefers-color-scheme: light)", color: THEME_GROUND.light },
+          ]
+        : THEME_GROUND[theme],
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const locale = await getLocale();
+  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
   const dir = localeDir(locale);
   return (
-    <html lang={locale} dir={dir} data-locale={locale} data-radius="round" data-buttons="solid" className={`${urbanist.variable} ${notoArabic.variable} h-full`}>
+    <html
+      lang={locale}
+      dir={dir}
+      data-locale={locale}
+      data-theme={theme === "system" ? undefined : theme}
+      data-radius="round"
+      data-buttons="solid"
+      className={`${urbanist.variable} ${notoArabic.variable} h-full`}
+    >
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale}>
           {children}
