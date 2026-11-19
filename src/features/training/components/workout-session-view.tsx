@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/field";
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils/cn";
 
+import { muscleGroupOf } from "../domain/localize";
 import { renderReason, renderSummary } from "../domain/progression";
 import type { SessionDetail, SessionExerciseDetail } from "../server/queries";
 import { deleteSetAction, saveSetAction, updateSessionExerciseAction, abandonWorkoutAction, finishWorkoutAction } from "../server/actions";
@@ -34,6 +35,7 @@ interface ExerciseOption {
   id: string;
   slug: string;
   name: string;
+  primaryMuscles: string[];
 }
 
 interface Props {
@@ -287,7 +289,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
   return (
     <Card className={cn(skipped && "opacity-60")}>
       <div className="flex gap-3">
-        <ExerciseImage images={ex.exercise.images} alt={ex.exercise.name} className="h-24 w-28 shrink-0" animate={!finished} />
+        <ExerciseImage images={ex.exercise.images} alt={ex.exercise.name} className="h-24 w-28 shrink-0" animate={!finished} instructions={ex.exercise.instructions} />
         <div className="min-w-0 flex-1">
           <Link href={`/train/exercise/${ex.exercise.slug}`} className="block text-[18px] font-medium leading-tight">
             {ex.exercise.name}
@@ -416,7 +418,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
           }}
         >
           <option value="">{t("session.chooseReplacement")}</option>
-          {[...ex.exercise.substitutions.map((slug) => exerciseOptions.find((o) => o.slug === slug)).filter((o): o is ExerciseOption => Boolean(o)), ...exerciseOptions.filter((o) => !ex.exercise.substitutions.includes(o.slug) && o.id !== ex.exercise.id)].map((o) => (
+          {[...ex.exercise.substitutions.map((slug) => exerciseOptions.find((o) => o.slug === slug)).filter((o): o is ExerciseOption => Boolean(o)), ...exerciseOptions.filter((o) => !ex.exercise.substitutions.includes(o.slug) && o.id !== ex.exercise.id && muscleGroupOf(o) === muscleGroupOf(ex.exercise))].map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
             </option>

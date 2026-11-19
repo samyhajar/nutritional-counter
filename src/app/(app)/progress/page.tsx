@@ -153,14 +153,16 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
           <CardText className="mt-3">{t("progress.weightEmpty")}</CardText>
         )}
         {/* Keyed on the data so the uncontrolled inputs reset after each log instead of keeping the last values across the soft navigation. */}
-        <form key={`${weights.length}-${latest?.date ?? ""}`} action={logWeightAction} className="mt-5 grid grid-cols-[6rem_1fr_auto] items-end gap-2">
+        <form key={`${weights.length}-${latest?.date ?? ""}`} action={logWeightAction} className="mt-5 flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
           <Field label={t("progress.weightKg")} htmlFor="weightKg">
             <Input id="weightKg" name="weightKg" type="number" step="0.1" min={20} max={400} inputMode="decimal" required placeholder={latest ? fmt1(latest.value) : "70.0"} />
           </Field>
           <Field label={t("common.date")} htmlFor="weightDate">
             <Input id="weightDate" name="date" type="date" defaultValue={today} max={today} />
           </Field>
-          <Button type="submit" variant="secondary" size="lg" className="px-4">
+          </div>
+          <Button type="submit" variant="secondary" size="lg" full>
             {t("progress.logWeight")}
           </Button>
         </form>
@@ -171,9 +173,9 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
         <CardText className="mt-1">{t("progress.strengthHint")}</CardText>
         {chosen ? (
           <>
-            <form method="get" action="/progress" className="mt-4 flex items-end gap-2">
+            <form method="get" action="/progress" className="mt-4 flex flex-col gap-3">
               <input type="hidden" name="range" value={range} />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <Field label={t("progress.exercise")} htmlFor="exercise">
                   <Select id="exercise" name="exercise" defaultValue={chosen.exercise.slug}>
                     {performed.map((p) => (
@@ -184,7 +186,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                   </Select>
                 </Field>
               </div>
-              <Button type="submit" variant="secondary" size="lg" className="px-4">
+              <Button type="submit" variant="secondary" full>
                 {t("progress.show")}
               </Button>
             </form>

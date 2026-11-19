@@ -74,12 +74,12 @@ export default async function TrainPage() {
                 ) : null}
               </CardText>
             ) : (
-              <form action={startWorkoutAction} className="mt-4 flex gap-2">
+              <form action={startWorkoutAction} className="mt-4 flex flex-col gap-2">
                 <input type="hidden" name="plannedWorkoutId" value={p.id} />
-                <Button type="submit" size="lg" className="flex-1">
+                <Button type="submit" size="lg" full>
                   {t("train.start", { name: p.template.name })}
                 </Button>
-                <Link href={`/train/planned/${p.id}`} className="btn btn-secondary btn-lg">
+                <Link href={`/train/planned/${p.id}`} className="btn btn-secondary w-full">
                   {t("today.move")}
                 </Link>
               </form>

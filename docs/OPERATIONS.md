@@ -50,7 +50,7 @@ What is shared between accounts: the exercise library (images, cues) and the foo
 
 ## Languages
 
-The UI ships in English, German and Arabic. All strings live in `src/lib/i18n/messages/*.ts`; adding a key to `en.ts` makes the typecheck fail until `de.ts` and `ar.ts` have it too. Exercise translations live in `src/features/training/seed/exercise-i18n.ts` and are written into `exercise.i18n` by `pnpm seed` (every exercise must have an entry). Food names come from the Swiss table in English and German; Arabic users see English names but can search with Arabic words (`search-synonyms.ts`).
+The UI ships in English, German and Arabic. All strings live in `src/lib/i18n/messages/*.ts`; adding a key to `en.ts` makes the typecheck fail until `de.ts` and `ar.ts` have it too. Exercise translations live in `src/features/training/seed/exercise-i18n.ts` and are written into `exercise.i18n` by `pnpm seed` (every curated program exercise must have an entry). The rest of the catalog, imported once with `pnpm exercises:import`, has no translations and shows English names in every language. Food names come from the Swiss table in English and German; Arabic users see English names but can search with Arabic words (`search-synonyms.ts`).
 
 ## Migrations
 

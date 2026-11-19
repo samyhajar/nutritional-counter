@@ -21,7 +21,7 @@ export default async function SessionPage({ params }: PageProps<"/train/session/
 
   return (
     <Screen title={detail.templateName} subtitle={detail.variant === "short" ? t("session.shortVersion") : detail.status === "active" ? t("session.inProgress") : detail.localDate}>
-      <WorkoutSessionView session={detail} exerciseOptions={exercises.map((e) => ({ id: e.id, slug: e.slug, name: e.name }))} />
+      <WorkoutSessionView session={detail} exerciseOptions={exercises.map((e) => ({ id: e.id, slug: e.slug, name: e.name, primaryMuscles: e.primaryMuscles }))} />
     </Screen>
   );
 }

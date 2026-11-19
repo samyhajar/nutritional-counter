@@ -1,7 +1,7 @@
 /* Nutritional Counter service worker.
  * Caches only immutable static assets and media. HTML and API responses are
  * always fetched from the network so authenticated content is never stored. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `nc-static-${VERSION}`;
 
 const CACHEABLE_PREFIXES = ["/_next/static/", "/icons/", "/exercise-media/"];
@@ -46,7 +46,7 @@ async function cacheFirst(request) {
 
 function offlineResponse() {
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Offline</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#171a24;color:#f3f1ec;text-align:center;padding:24px}p{color:#b5b3ad}</style></head><body><div><h1>You are offline</h1><p>Nutritional Counter needs a connection to load. Your saved data is safe on the server.</p></div></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Offline</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f5f7fb;color:#111318;text-align:center;padding:24px}h1{font-weight:500;font-size:28px;letter-spacing:-0.02em}p{font-size:16px;color:#656b78;max-width:36ch}@media(prefers-color-scheme:dark){body{background:#0f1218;color:#f3f4f7}p{color:#9aa0ad}}</style></head><body><div><h1>You are offline</h1><p>Nutritional Counter needs a connection to load. Your saved data is safe on the server.</p></div></body></html>`,
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }

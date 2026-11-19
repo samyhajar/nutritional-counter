@@ -30,7 +30,7 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
 
   return (
     <Screen title={ex.name} subtitle={ex.name !== ex.nameEn ? t("exercise.inEnglish", { name: ex.nameEn }) : (ex.nameDe ?? undefined)}>
-      <ExerciseImage images={ex.images} alt={ex.name} className="h-56 w-full rounded-card" animate sizes="(max-width: 640px) 100vw, 512px" />
+      <ExerciseImage images={ex.images} alt={ex.name} className="h-56 w-full rounded-card" animate sizes="(max-width: 640px) 100vw, 512px" instructions={ex.instructions} />
       <CardHint className="px-1">
         {t(`equipment.${ex.equipment}` as MessageKey)} · {ex.primaryMuscles.map(muscle).join(", ")}
         {ex.secondaryMuscles.length ? ` · ${t("exercise.also", { muscles: ex.secondaryMuscles.map(muscle).join(", ") })}` : ""}

@@ -24,7 +24,8 @@
     "seed": "tsx scripts/seed.ts",
     "media:exercises": "tsx scripts/fetch-exercise-media.ts",
     "food:import": "tsx scripts/import-swiss-fcdb.ts",
-    "food:seed": "tsx scripts/seed-food.ts"
+    "food:seed": "tsx scripts/seed-food.ts",
+    "exercises:import": "tsx scripts/import-exercise-catalog.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.25",

@@ -1,5 +1,13 @@
 # Changelog
 
+## The full exercise catalog (2026-11-19)
+
+- The library grew from the 65 curated program exercises to 873: the rest of free-exercise-db (public domain) was imported into the shared `exercise` table by `pnpm exercises:import` (`scripts/import-exercise-catalog.ts`, idempotent; run against `production` on 2026-11-19, 808 rows added). Imported exercises have no cues or translations, so they show the English name and the source instructions; their two frames load from the source on GitHub.
+- Library: a search box (name in any language, case and accents ignored) and two chip rows, equipment (machines, cables, free weights, no equipment, bands and other) and muscle group, turn the page into one list of 40 at a time with "Show more". Unfiltered it still shows the curated exercises by muscle group, each group with a way into its full catalog.
+- Tapping an exercise picture opens a viewer: the two frames loop like a short clip with the instructions underneath.
+- Replacing an exercise in a workout or a template only offers exercises of the same muscle group; a template adds exercises from the library.
+- Pure catalog rules (equipment mapping, slugs, load steps, filters, search) in `src/features/training/domain/catalog.ts` with 6 unit tests.
+
 ## Reminders by push notification (2026-11-19)
 
 - Settings › Reminders: breakfast, lunch and dinner at a chosen time each (only while that meal is still empty), a workout reminder on training days a chosen number of minutes before the planned time (not once the session is running or done), an evening check when nothing was logged, quiet hours and a daily cap. Tables `notification_preference`, `push_subscription`, `notification_log` (migration `0007`).

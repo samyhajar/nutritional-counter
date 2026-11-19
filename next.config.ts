@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   // Cache Components stays off for Phase 1: every app route is owner-scoped and
   // request-time. Revisit per-route with `use cache` once the data layer settles.
   cacheComponents: false,
+  images: {
+    // The full exercise catalog keeps its two frames on free-exercise-db (public domain).
+    remotePatterns: [{ protocol: "https", hostname: "raw.githubusercontent.com", pathname: "/yuhonas/free-exercise-db/**" }],
+  },
   typedRoutes: true,
   turbopack: {
     rules: {

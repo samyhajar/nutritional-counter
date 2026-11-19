@@ -105,12 +105,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               ) : null}
             </CardText>
           ) : (
-            <form action={startWorkoutAction} className="mt-4 flex gap-2">
+            <form action={startWorkoutAction} className="mt-4 flex flex-col gap-2">
               <input type="hidden" name="plannedWorkoutId" value={todays.id} />
-              <Button type="submit" size="lg" className="flex-1">
+              <Button type="submit" size="lg" full>
                 {t("today.startWorkout")}
               </Button>
-              <Link href={`/train/planned/${todays.id}`} className="btn btn-secondary btn-lg">
+              <Link href={`/train/planned/${todays.id}`} className="btn btn-secondary w-full">
                 {t("today.move")}
               </Link>
             </form>

@@ -5,7 +5,9 @@
  * editable in the app after seeding; this file only provides the defaults.
  */
 
-export type Equipment = "machine" | "cable" | "dumbbell" | "barbell" | "kettlebell" | "bodyweight";
+import type { Equipment } from "@/features/training/domain/catalog";
+
+export type { Equipment };
 
 export interface ExerciseSeed {
   slug: string;

@@ -39,8 +39,9 @@ export default async function MealsPage() {
               </li>
             ))}
           </ul>
-          <form action={logSavedMealAction} className="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+          <form action={logSavedMealAction} className="mt-4 flex flex-col gap-3">
             <input type="hidden" name="mealId" value={m.id} />
+            <div className="grid grid-cols-2 gap-3">
             <Field label={t("common.day")} htmlFor={`date-${m.id}`}>
               <Input id={`date-${m.id}`} name="date" type="date" defaultValue={today} />
             </Field>
@@ -53,7 +54,8 @@ export default async function MealsPage() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit" size="lg">
+            </div>
+            <Button type="submit" full>
               {t("common.log")}
             </Button>
           </form>

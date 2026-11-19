@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardText, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
-import { addTemplateExerciseAction, updateTemplateExerciseAction } from "@/features/training/server/actions";
+import { muscleGroupOf } from "@/features/training/domain/localize";
+import { updateTemplateExerciseAction } from "@/features/training/server/actions";
 import { getTemplateByCode, listExercises } from "@/features/training/server/queries";
 import { requireUserPage } from "@/lib/auth/server";
 import { getI18n } from "@/lib/i18n/server";
@@ -30,10 +31,11 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
       <CardText className="px-1">{t("plan.hint")}</CardText>
       {template.exercises.map((te, index) => {
         const timed = te.timeMaxSeconds !== null;
+        const sameGroup = exercises.filter((e) => muscleGroupOf(e) === muscleGroupOf(te.exercise) || e.id === te.exerciseId);
         return (
           <Card key={te.id}>
             <div className="flex gap-3">
-              <ExerciseImage images={te.exercise.images} alt={te.exercise.name} className="h-20 w-24 shrink-0" sizes="96px" />
+              <ExerciseImage images={te.exercise.images} alt={te.exercise.name} className="h-20 w-24 shrink-0" sizes="96px" instructions={te.exercise.instructions} />
               <div className="min-w-0 flex-1">
                 <Link href={`/train/exercise/${te.exercise.slug}`} className="text-[16px] font-medium leading-tight">
                   {index + 1}. {te.exercise.name}
@@ -83,7 +85,7 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
               <input type="hidden" name="id" value={te.id} />
               <input type="hidden" name="action" value="replace" />
               <Select name="exerciseId" aria-label={t("plan.replaceLabel", { name: te.exercise.name })} defaultValue={te.exerciseId} className="min-h-11 flex-1 text-[14px]">
-                {exercises.map((e) => (
+                {sameGroup.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name}
                   </option>
@@ -99,24 +101,9 @@ export default async function TemplatePage({ params }: PageProps<"/train/plan/[c
 
       <Card>
         <CardTitle>{t("plan.addExercise")}</CardTitle>
-        <form action={addTemplateExerciseAction} className="mt-3 flex gap-2">
-          <input type="hidden" name="templateId" value={template.id} />
-          <Select name="exerciseId" aria-label={t("plan.exerciseToAdd")} className="flex-1">
-            {exercises.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </Select>
-          <Button type="submit" variant="secondary" size="lg">
-            {t("common.add")}
-          </Button>
-        </form>
-        <p className="mt-4">
-          <Link href="/train/library" className="link text-[14px]">
-            {t("train.library")}
-          </Link>
-        </p>
+        <Link href="/train/library" className="btn btn-secondary mt-3 w-full">
+          {t("plan.addFromLibrary")}
+        </Link>
       </Card>
     </Screen>
   );
