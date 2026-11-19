@@ -75,9 +75,9 @@ export function ProfileForm({ intent, defaults, submitLabel }: ProfileFormProps)
         </Select>
       </Field>
 
-      {state.message && !state.errors ? <p className="text-[13px] text-accent">{tr(state.message)}</p> : null}
+      {state.message && !state.errors ? <p role="status" className="text-[14px] font-medium text-fg">{tr(state.message)}</p> : null}
       {errors.form ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="field-error">
           {tr(errors.form)}
         </p>
       ) : null}

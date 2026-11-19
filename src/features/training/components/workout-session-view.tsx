@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardHint } from "@/components/ui/card";
+import { Card, CardText } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/field";
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils/cn";
 
@@ -126,18 +127,19 @@ export function WorkoutSessionView({ session, exerciseOptions }: Props) {
   const totals = Object.values(progress).reduce((acc, p) => ({ done: acc.done + p.done, target: acc.target + p.target }), { done: 0, target: 0 });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.9rem)] z-20 -mx-4 bg-bg/95 px-4 py-2 backdrop-blur">
-        <div className="flex items-center justify-between text-[13px] text-fg-muted tabular">
+    <div className="flex flex-col gap-3">
+      {/* the session's progress rides under the header on the same opaque ground */}
+      <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-20 -mx-4 -mt-4 border-b border-border bg-bg px-4 pt-3 pb-3">
+        <div className="flex items-center justify-between gap-3 text-[14px] text-fg-muted tabular">
           <span>{finished ? t("session.finished", { date: session.localDate }) : t("session.elapsed", { time: `${Math.floor(elapsed / 60)}:${(elapsed % 60).toString().padStart(2, "0")}` })}</span>
           <span>{t("session.workingSets", { done: totals.done, target: totals.target })}</span>
         </div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ring-track">
-          <div className="h-full bg-accent transition-[width]" style={{ width: `${totals.target ? Math.round((totals.done / totals.target) * 100) : 0}%` }} />
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ring-track">
+          <div className="h-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${totals.target ? Math.round((totals.done / totals.target) * 100) : 0}%` }} />
         </div>
       </div>
 
-      {session.introPhase ? <p className="rounded-control bg-accent-soft px-3 py-2 text-[13px]">{t("session.intro")}</p> : null}
+      {session.introPhase ? <CardText className="card">{t("session.intro")}</CardText> : null}
 
       {session.exercises.map((ex) => (
         <ExerciseCard
@@ -154,10 +156,10 @@ export function WorkoutSessionView({ session, exerciseOptions }: Props) {
         <Card>
           <form action={finishWorkoutAction} className="flex flex-col gap-3">
             <input type="hidden" name="sessionId" value={session.id} />
-            <label htmlFor="notes" className="text-[13px] font-medium text-fg-muted">
+            <label htmlFor="notes" className="text-[14px] font-medium">
               {t("session.notesOptional")}
             </label>
-            <textarea id="notes" name="notes" rows={2} className="rounded-control border border-border bg-surface-raised px-3 py-2 text-base" placeholder={t("session.notesPlaceholder")} />
+            <Textarea id="notes" name="notes" rows={2} placeholder={t("session.notesPlaceholder")} />
             <Button type="submit" size="lg" full>
               {t("session.finish")}
             </Button>
@@ -170,19 +172,19 @@ export function WorkoutSessionView({ session, exerciseOptions }: Props) {
             }}
           >
             <input type="hidden" name="sessionId" value={session.id} />
-            <Button type="submit" variant="ghost" full className="text-danger">
+            <Button type="submit" variant="quiet" full className="text-danger">
               {t("session.discard")}
             </Button>
           </form>
         </Card>
       ) : (
         <Card>
-          <CardHint>
+          <CardText>
             {session.notes ? t("session.notes", { notes: session.notes }) : t("session.editsSaved")}{" "}
-            <Link href="/train/history" className="text-accent underline">
+            <Link href="/train/history" className="link">
               {t("session.history")}
             </Link>
-          </CardHint>
+          </CardText>
         </Card>
       )}
 
@@ -198,6 +200,8 @@ interface ExerciseCardProps {
   onRest: (seconds: number) => void;
   onProgress: (done: number, target: number) => void;
 }
+
+const SET_GRID = "grid grid-cols-[2.5rem_1fr_1fr_3.25rem_2.75rem] items-center gap-1.5";
 
 function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: ExerciseCardProps) {
   const { t } = useI18n();
@@ -275,7 +279,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
     await updateSessionExerciseAction({ sessionExerciseId: ex.id, ...patch });
   }
 
-  const suggestionTone = ex.suggestion.kind === "increase" ? "text-accent" : ex.suggestion.kind === "reduce" ? "text-warn" : "text-fg-muted";
+  const suggestionTone = ex.suggestion.kind === "increase" ? "text-fg" : ex.suggestion.kind === "reduce" ? "text-warn" : "text-fg-muted";
   const target = timed
     ? t("session.targetTime", { sets: ex.targetSets, min: ex.timeMinSeconds ?? 0, max: ex.timeMaxSeconds ?? 0, rest: ex.restSeconds })
     : t("session.targetReps", { sets: ex.targetSets, min: ex.repMin, max: ex.repMax, rest: ex.restSeconds });
@@ -285,27 +289,25 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
       <div className="flex gap-3">
         <ExerciseImage images={ex.exercise.images} alt={ex.exercise.name} className="h-24 w-28 shrink-0" animate={!finished} />
         <div className="min-w-0 flex-1">
-          <Link href={`/train/exercise/${ex.exercise.slug}`} className="block text-[16px] font-semibold leading-tight">
+          <Link href={`/train/exercise/${ex.exercise.slug}`} className="block text-[18px] font-medium leading-tight">
             {ex.exercise.name}
           </Link>
-          {ex.exercise.name !== ex.exercise.nameEn ? <p className="text-[12px] text-fg-muted">{ex.exercise.nameEn}</p> : ex.exercise.nameDe ? <p className="text-[12px] text-fg-muted">{ex.exercise.nameDe}</p> : null}
-          {ex.substitutedFor ? <p className="text-[12px] text-warn">{t("session.substituteFor", { name: ex.substitutedFor.name })}</p> : null}
-          <p className="mt-1 text-[13px] tabular">{target}</p>
-          <p className={cn("mt-1 text-[13px]", suggestionTone)}>
-            <span className="font-medium">{renderSummary(t, ex.suggestion.summary)}</span>
-          </p>
+          {ex.exercise.name !== ex.exercise.nameEn ? <p className="text-[13px] text-fg-muted">{ex.exercise.nameEn}</p> : ex.exercise.nameDe ? <p className="text-[13px] text-fg-muted">{ex.exercise.nameDe}</p> : null}
+          {ex.substitutedFor ? <p className="text-[13px] font-medium text-warn">{t("session.substituteFor", { name: ex.substitutedFor.name })}</p> : null}
+          <p className="mt-1 text-[14px] tabular">{target}</p>
+          <p className={cn("mt-1 text-[14px] font-medium", suggestionTone)}>{renderSummary(t, ex.suggestion.summary)}</p>
         </div>
       </div>
 
-      <p className="mt-2 text-[13px] text-fg-muted">
+      <p className="mt-3 text-[16px]">
         <span className="font-medium text-fg">{t("session.suggestion")}</span> {renderReason(t, ex.suggestion.reason)}
       </p>
 
-      <button type="button" className="mt-2 flex min-h-9 items-center gap-1 text-[13px] text-accent" onClick={() => setShowGuide((s) => !s)} aria-expanded={showGuide}>
-        <ChevronDown className={cn("size-4 transition-transform", showGuide && "rotate-180")} aria-hidden /> {t("session.cues")}
+      <button type="button" className="link mt-1 inline-flex min-h-11 items-center gap-1 text-[14px]" onClick={() => setShowGuide((s) => !s)} aria-expanded={showGuide}>
+        <ChevronDown className={cn("size-4 transition-transform duration-[var(--m-out)] motion-reduce:transition-none", showGuide && "rotate-180")} aria-hidden /> {t("session.cues")}
       </button>
       {showGuide ? (
-        <ul className="mb-2 list-disc space-y-1 ps-5 text-[13px] text-fg-muted">
+        <ul className="mb-2 list-disc space-y-1.5 ps-5 text-[16px]">
           {ex.exercise.cues.map((c) => (
             <li key={c}>{c}</li>
           ))}
@@ -314,8 +316,8 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
       ) : null}
 
       {!skipped ? (
-        <div className="mt-2 overflow-hidden rounded-control border border-border">
-          <div className="grid grid-cols-[2.25rem_1fr_1fr_3.25rem_3rem] items-center gap-1 bg-surface-raised px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-fg-muted">
+        <div className="mt-2 overflow-hidden rounded-panel border border-border-strong">
+          <div className={cn(SET_GRID, "bg-surface-raised px-2 py-2 text-[13px] font-medium text-fg-muted")}>
             <span>{t("session.set")}</span>
             <span>{timed ? "—" : t("unit.kg")}</span>
             <span>{timed ? t("session.sec") : t("unit.reps")}</span>
@@ -323,10 +325,10 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
             <span className="sr-only">{t("session.done")}</span>
           </div>
           {rows.map((row, i) => (
-            <div key={row.clientId} className={cn("grid grid-cols-[2.25rem_1fr_1fr_3.25rem_3rem] items-center gap-1 border-t border-border px-2 py-1.5", row.completed && "bg-accent-soft/50")}>
+            <div key={row.clientId} className={cn(SET_GRID, "border-t border-border px-2 py-1.5", row.completed && "bg-accent-soft")}>
               <button
                 type="button"
-                className={cn("min-h-9 rounded-md text-[12px] font-semibold tabular", row.setType === "warmup" ? "bg-warn/20 text-warn" : "text-fg-muted")}
+                className={cn("flex min-h-11 items-center justify-center rounded-control text-[14px] font-medium tabular", row.setType === "warmup" ? "text-warn" : "text-fg-muted")}
                 title={t("session.toggleWarmup")}
                 onClick={() => {
                   const setType = row.setType === "warmup" ? "working" : "warmup";
@@ -337,7 +339,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
                 {row.setType === "warmup" ? "W" : row.setIndex}
               </button>
               {timed ? (
-                <span className="text-center text-[13px] text-fg-muted">—</span>
+                <span className="text-center text-[14px] text-fg-muted">—</span>
               ) : (
                 <NumberInput value={row.weight} step={0.5} ariaLabel={t("session.setWeight", { n: row.setIndex })} onChange={(v) => update(i, { weight: v, status: row.persisted ? "idle" : row.status })} onBlur={() => row.persisted && persist(i, row.completed)} />
               )}
@@ -346,36 +348,38 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
               <button
                 type="button"
                 aria-label={row.completed ? t("session.markIncomplete", { n: row.setIndex }) : t("session.completeSet", { n: row.setIndex })}
+                aria-pressed={row.completed}
                 className={cn(
-                  "flex min-h-11 items-center justify-center rounded-control border transition-colors",
-                  row.completed ? "border-accent bg-accent text-accent-fg" : "border-border text-fg-muted",
+                  "flex min-h-11 items-center justify-center rounded-control border transition-colors duration-[var(--m-out)]",
+                  row.completed ? "border-fg bg-fg text-bg" : "border-border-strong bg-surface-raised text-fg-muted",
                   row.status === "error" && "border-danger text-danger",
                 )}
                 disabled={row.status === "saving"}
                 onClick={() => toggleComplete(i)}
               >
-                {row.status === "saving" ? <RefreshCw className="size-4 animate-spin" aria-hidden /> : row.status === "error" ? <AlertTriangle className="size-4" aria-hidden /> : <Check className="size-5" aria-hidden />}
+                {row.status === "saving" ? <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : row.status === "error" ? <AlertTriangle className="size-4" aria-hidden /> : <Check className="size-5" aria-hidden />}
               </button>
-              {row.status === "error" ? <p className="col-span-5 text-[12px] text-danger">{t("session.notSaved")}</p> : null}
+              {row.status === "error" ? <p className="field-error col-span-5 py-1">{t("session.notSaved")}</p> : null}
             </div>
           ))}
           <div className="flex items-center justify-between border-t border-border px-2 py-1">
-            <button type="button" className="flex min-h-9 items-center gap-1 px-1 text-[13px] text-fg-muted" onClick={removeLast} disabled={rows.length <= 1}>
+            <button type="button" className="flex min-h-11 items-center gap-1 px-2 text-[14px] font-medium text-fg-muted disabled:opacity-50" onClick={removeLast} disabled={rows.length <= 1}>
               <Minus className="size-4" aria-hidden /> {t("session.removeSet")}
             </button>
-            <button type="button" className="flex min-h-9 items-center gap-1 px-1 text-[13px] text-accent" onClick={addRow}>
+            <button type="button" className="link flex min-h-11 items-center gap-1 px-2 text-[14px]" onClick={addRow}>
               <Plus className="size-4" aria-hidden /> {t("session.addSet")}
             </button>
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-[13px] text-fg-muted">{t("session.skippedThis")}</p>
+        <p className="mt-2 text-[16px]">{t("session.skippedThis")}</p>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-2 text-[13px]">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          className={cn("min-h-9 rounded-full border px-3", skipped ? "border-accent text-accent" : "border-border text-fg-muted")}
+          aria-pressed={skipped}
+          className="chip"
           onClick={() => {
             const v = !skipped;
             setSkipped(v);
@@ -386,7 +390,8 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
         </button>
         <button
           type="button"
-          className={cn("min-h-9 rounded-full border px-3", pain ? "border-danger text-danger" : "border-border text-fg-muted")}
+          aria-pressed={pain}
+          className={cn("chip", pain && "border-danger! bg-danger! text-bg!")}
           onClick={() => {
             const v = !pain;
             setPain(v);
@@ -395,14 +400,14 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
         >
           {pain ? t("session.painFlagged") : t("session.flagPain")}
         </button>
-        <button type="button" className="min-h-9 rounded-full border border-border px-3 text-fg-muted" onClick={() => setSubstituting((s) => !s)}>
+        <button type="button" aria-pressed={substituting} className="chip" onClick={() => setSubstituting((s) => !s)}>
           {t("session.substitute")}
         </button>
       </div>
       {substituting ? (
         <select
           aria-label={t("session.substituteLabel")}
-          className="mt-2 min-h-11 w-full rounded-control border border-border bg-surface-raised px-3 text-base"
+          className="control mt-2"
           defaultValue=""
           onChange={async (e) => {
             if (!e.target.value) return;
@@ -420,7 +425,7 @@ function ExerciseCard({ ex, finished, exerciseOptions, onRest, onProgress }: Exe
       ) : null}
       <input
         aria-label={t("session.notesFor", { name: ex.exercise.name })}
-        className="mt-2 min-h-9 w-full rounded-control border border-border bg-surface-raised px-3 text-[14px]"
+        className="control mt-2 min-h-11"
         placeholder={t("session.notePlaceholder")}
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -442,7 +447,7 @@ function NumberInput({ value, step, ariaLabel, placeholder, onChange, onBlur }: 
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
-      className="min-h-11 w-full rounded-md border border-border bg-surface px-2 text-center text-base tabular"
+      className="control min-h-11 px-1 text-center tabular"
     />
   );
 }

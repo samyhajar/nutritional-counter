@@ -62,14 +62,14 @@ export function GoalsForm({ intent, defaults, submitLabel }: GoalsFormProps) {
         </Field>
       </div>
 
-      <p className="text-[13px] text-fg-muted tabular">
+      <p className="text-[14px] text-fg-muted tabular">
         {t("goals.sum", { kcal: Math.round(macroKcal) })}
         {Math.abs(diff) > 50 ? t("goals.sumDiff", { diff: Math.abs(diff), direction: diff > 0 ? t("goals.above") : t("goals.below") }) : "."}
       </p>
 
-      {state.message && !state.errors ? <p className="text-[13px] text-accent">{tr(state.message)}</p> : null}
+      {state.message && !state.errors ? <p role="status" className="text-[14px] font-medium text-fg">{tr(state.message)}</p> : null}
       {state.message && state.errors ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="field-error">
           {tr(state.message)}
         </p>
       ) : null}

@@ -27,7 +27,7 @@ export function RegisterForm() {
         <Input id="inviteCode" name="inviteCode" autoComplete="off" autoCapitalize="none" required />
       </Field>
       {state.message && !state.ok ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="field-error">
           {tr(state.message)}
         </p>
       ) : null}

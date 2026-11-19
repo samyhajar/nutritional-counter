@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { foodDisplayName } from "@/features/nutrition/domain/display";
 import { SLOT_ORDER } from "@/features/nutrition/domain/entry";
@@ -29,17 +29,17 @@ export default async function MealsPage() {
       {meals.map((m) => (
         <Card key={m.id}>
           <CardTitle>{m.name}</CardTitle>
-          <CardHint className="mt-0.5 tabular">
+          <CardHint className="mt-1 tabular">
             {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} {t("unit.kcal")} · P {Math.round(m.totals.proteinG ?? 0)} {t("unit.g")} · C {Math.round(m.totals.carbsG ?? 0)} {t("unit.g")} · F {Math.round(m.totals.fatG ?? 0)} {t("unit.g")}
           </CardHint>
-          <ul className="mt-2 text-[13px] text-fg-muted">
+          <ul className="mt-3 flex flex-col gap-1 text-[14px] text-fg-muted">
             {m.items.map((it) => (
               <li key={it.id}>
                 {it.unit === "serving" ? `${Number(it.quantity)} × ${it.servingLabel ?? t("food.serving")}` : `${Number(it.quantity)} ${it.unit === "g" ? t("unit.g") : t("unit.ml")}`} {foodDisplayName(it.food, locale)}
               </li>
             ))}
           </ul>
-          <form action={logSavedMealAction} className="mt-3 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+          <form action={logSavedMealAction} className="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
             <input type="hidden" name="mealId" value={m.id} />
             <Field label={t("common.day")} htmlFor={`date-${m.id}`}>
               <Input id={`date-${m.id}`} name="date" type="date" defaultValue={today} />
@@ -53,11 +53,13 @@ export default async function MealsPage() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit">{t("common.log")}</Button>
+            <Button type="submit" size="lg">
+              {t("common.log")}
+            </Button>
           </form>
-          <form action={deleteSavedMealAction} className="mt-1">
+          <form action={deleteSavedMealAction} className="mt-2">
             <input type="hidden" name="mealId" value={m.id} />
-            <Button type="submit" variant="ghost" size="sm" className="text-danger">
+            <Button type="submit" variant="quiet" className="text-danger">
               {t("common.delete")}
             </Button>
           </form>
@@ -66,8 +68,8 @@ export default async function MealsPage() {
 
       <Card>
         <CardTitle>{t("meals.saveFromDiary")}</CardTitle>
-        <CardHint className="mt-1">{t("meals.saveHint")}</CardHint>
-        <form action={saveSlotAsMealAction} className="mt-3 flex flex-col gap-3">
+        <CardText className="mt-1">{t("meals.saveHint")}</CardText>
+        <form action={saveSlotAsMealAction} className="mt-4 flex flex-col gap-4">
           <Field label={t("common.name")} htmlFor="name">
             <Input id="name" name="name" required minLength={2} maxLength={80} placeholder={t("meals.namePlaceholder")} />
           </Field>

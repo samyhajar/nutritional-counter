@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { updateExerciseSettingsAction } from "@/features/training/server/actions";
@@ -30,8 +30,8 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
 
   return (
     <Screen title={ex.name} subtitle={ex.name !== ex.nameEn ? t("exercise.inEnglish", { name: ex.nameEn }) : (ex.nameDe ?? undefined)}>
-      <ExerciseImage images={ex.images} alt={ex.name} className="h-56 w-full" animate sizes="(max-width: 640px) 100vw, 512px" />
-      <CardHint>
+      <ExerciseImage images={ex.images} alt={ex.name} className="h-56 w-full rounded-card" animate sizes="(max-width: 640px) 100vw, 512px" />
+      <CardHint className="px-1">
         {t(`equipment.${ex.equipment}` as MessageKey)} · {ex.primaryMuscles.map(muscle).join(", ")}
         {ex.secondaryMuscles.length ? ` · ${t("exercise.also", { muscles: ex.secondaryMuscles.map(muscle).join(", ") })}` : ""}
         {ex.note ? ` · ${ex.note}` : ""}
@@ -39,15 +39,15 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
 
       <Card>
         <CardTitle>{t("exercise.howTo")}</CardTitle>
-        <ul className="mt-2 list-disc space-y-1 ps-5 text-[14px]">
+        <ul className="mt-2 list-disc space-y-1.5 ps-5 text-[16px]">
           {ex.cues.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
         {ex.mistakes.length ? (
           <>
-            <CardTitle className="mt-3">{t("exercise.avoid")}</CardTitle>
-            <ul className="mt-1 list-disc space-y-1 ps-5 text-[14px] text-fg-muted">
+            <CardTitle className="mt-4">{t("exercise.avoid")}</CardTitle>
+            <ul className="mt-2 list-disc space-y-1.5 ps-5 text-[16px]">
               {ex.mistakes.map((m) => (
                 <li key={m}>{m}</li>
               ))}
@@ -55,9 +55,9 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
           </>
         ) : null}
         {ex.instructions.length ? (
-          <details className="mt-3 text-[13px] text-fg-muted">
-            <summary className="cursor-pointer text-accent">{t("exercise.fullInstructions")}</summary>
-            <ol className="mt-1 list-decimal space-y-1 ps-5" lang="en" dir="ltr">
+          <details className="mt-3 text-[14px] text-fg-muted">
+            <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center">{t("exercise.fullInstructions")}</summary>
+            <ol className="mt-1 list-decimal space-y-1.5 ps-5" lang="en" dir="ltr">
               {ex.instructions.map((i) => (
                 <li key={i}>{i}</li>
               ))}
@@ -69,10 +69,10 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
       {subs.length ? (
         <Card>
           <CardTitle>{t("exercise.busy")}</CardTitle>
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap gap-2">
             {subs.map((s) => (
               <li key={s.id}>
-                <Link href={`/train/exercise/${s.slug}`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-[13px]">
+                <Link href={`/train/exercise/${s.slug}`} className="chip text-fg">
                   {s.name}
                 </Link>
               </li>
@@ -84,12 +84,12 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
       <Card>
         <CardTitle>{t("exercise.history")}</CardTitle>
         {history.length ? (
-          <ul className="mt-2 flex flex-col divide-y divide-border text-[14px] tabular">
+          <ul className="mt-2 flex flex-col divide-y divide-border text-[16px] tabular">
             {history.map((h) => (
               <li key={h.sessionId}>
-                <Link href={`/train/session/${h.sessionId}`} className="flex items-center justify-between py-2">
+                <Link href={`/train/session/${h.sessionId}`} className="row-link -mx-2 flex min-h-12 items-center justify-between gap-3 rounded-panel px-2 py-2">
                   <span>{h.date}</span>
-                  <span className="text-fg-muted">
+                  <span className="text-[14px] text-fg-muted">
                     {t("exercise.setsBest", { sets: h.workingSets })}
                     {h.bestWeightKg !== null ? ` · ${t("exercise.best", { weight: h.bestWeightKg })}` : ""}
                     {h.bestReps !== null ? ` × ${h.bestReps}` : ""}
@@ -105,8 +105,8 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
 
       <Card>
         <CardTitle>{t("exercise.settings")}</CardTitle>
-        <CardHint className="mt-1">{t("exercise.settingsHint")}</CardHint>
-        <form action={updateExerciseSettingsAction} className="mt-3 flex flex-col gap-3">
+        <CardText className="mt-1">{t("exercise.settingsHint")}</CardText>
+        <form action={updateExerciseSettingsAction} className="mt-4 flex flex-col gap-4">
           <input type="hidden" name="id" value={ex.id} />
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("exercise.increment")} htmlFor="incrementKg">
@@ -124,7 +124,7 @@ export default async function ExercisePage({ params }: PageProps<"/train/exercis
           </Button>
         </form>
       </Card>
-      <CardHint>{t("exercise.credit")}</CardHint>
+      <p className="px-1 text-[13px] text-fg-muted">{t("exercise.credit")}</p>
     </Screen>
   );
 }

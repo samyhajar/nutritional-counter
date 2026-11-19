@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardText, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { startWorkoutAction, updatePlannedWorkoutAction } from "@/features/training/server/actions";
 import { getPlannedById } from "@/features/training/server/queries";
@@ -27,16 +27,18 @@ export default async function PlannedWorkoutPage({ params }: PageProps<"/train/p
     <Screen title={planned.template.name} subtitle={`${planned.plannedDate}${planned.plannedTime ? ` · ${planned.plannedTime.slice(0, 5)}` : ""}`}>
       <Card>
         <CardTitle>{t("planned.status", { status: t(`status.${planned.status}`) })}</CardTitle>
-        <CardHint className="mt-1">
+        <CardText className="mt-1">
           {planned.status === "moved" ? `${t("planned.originally", { date: planned.originalDate })} ` : ""}
           {t("planned.moveHint")}
-        </CardHint>
+        </CardText>
         {planned.session ? (
-          <Link href={`/train/session/${planned.session.id}`} className="mt-2 block text-[14px] text-accent underline">
-            {t("planned.openLogged")}
-          </Link>
+          <p className="mt-3">
+            <Link href={`/train/session/${planned.session.id}`} className="link">
+              {t("planned.openLogged")}
+            </Link>
+          </p>
         ) : (
-          <form action={startWorkoutAction} className="mt-3">
+          <form action={startWorkoutAction} className="mt-4">
             <input type="hidden" name="plannedWorkoutId" value={planned.id} />
             <Button type="submit" size="lg" full>
               {t("planned.startNow")}
@@ -49,7 +51,7 @@ export default async function PlannedWorkoutPage({ params }: PageProps<"/train/p
         <>
           <Card>
             <CardTitle>{t("planned.moveTitle")}</CardTitle>
-            <form action={updatePlannedWorkoutAction} className="mt-3 flex flex-col gap-3">
+            <form action={updatePlannedWorkoutAction} className="mt-4 flex flex-col gap-4">
               <input type="hidden" name="plannedWorkoutId" value={planned.id} />
               <input type="hidden" name="action" value="move" />
               <div className="grid grid-cols-2 gap-3">
@@ -71,8 +73,8 @@ export default async function PlannedWorkoutPage({ params }: PageProps<"/train/p
 
           <Card>
             <CardTitle>{t("planned.shortTitle")}</CardTitle>
-            <CardHint className="mt-1">{t("planned.shortHint")}</CardHint>
-            <form action={updatePlannedWorkoutAction} className="mt-3 flex gap-2">
+            <CardText className="mt-1">{t("planned.shortHint")}</CardText>
+            <form action={updatePlannedWorkoutAction} className="mt-4 flex gap-2">
               <input type="hidden" name="plannedWorkoutId" value={planned.id} />
               <input type="hidden" name="action" value="variant" />
               <input type="hidden" name="variant" value={planned.variant === "short" ? "full" : "short"} />
@@ -86,7 +88,7 @@ export default async function PlannedWorkoutPage({ params }: PageProps<"/train/p
             <form action={updatePlannedWorkoutAction}>
               <input type="hidden" name="plannedWorkoutId" value={planned.id} />
               <input type="hidden" name="action" value={planned.status === "skipped" ? "unskip" : "skip"} />
-              <Button type="submit" variant="ghost" full className={planned.status === "skipped" ? "" : "text-danger"}>
+              <Button type="submit" variant={planned.status === "skipped" ? "secondary" : "danger"} full>
                 {planned.status === "skipped" ? t("planned.putBack") : t("planned.skip")}
               </Button>
             </form>

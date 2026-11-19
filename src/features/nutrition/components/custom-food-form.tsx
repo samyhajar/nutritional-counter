@@ -66,7 +66,7 @@ export function CustomFoodForm({ date, slot }: { date: string; slot: string }) {
         </Field>
       </div>
       {e.form ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="field-error">
           {tr(e.form)}
         </p>
       ) : null}

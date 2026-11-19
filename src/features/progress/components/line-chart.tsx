@@ -88,7 +88,7 @@ export function LineChart({ points, line = [], from, to, xLabels, dateLabels, un
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-pan-y select-none text-[10px]"
+        className="h-auto w-full touch-pan-y select-none text-[12px]"
         role="img"
         aria-labelledby={`${id}-title`}
         onPointerMove={onMove}
@@ -120,7 +120,7 @@ export function LineChart({ points, line = [], from, to, xLabels, dateLabels, un
             x={model.sx(last.date) > W - PAD.right - 40 ? model.sx(last.date) - 7 : model.sx(last.date) + 7}
             y={model.sy(last.value) - 7}
             textAnchor={model.sx(last.date) > W - PAD.right - 40 ? "end" : "start"}
-            className="fill-fg font-semibold tabular"
+            className="fill-fg font-medium tabular"
           >
             {fmt(last.value)}
           </text>
@@ -128,7 +128,7 @@ export function LineChart({ points, line = [], from, to, xLabels, dateLabels, un
       </svg>
       {hover && h ? (
         <div
-          className="pointer-events-none absolute top-0 rounded-md border border-border bg-surface-raised px-2 py-1 text-[12px] shadow-sm tabular"
+          className="pointer-events-none absolute top-0 rounded-control border border-border-strong bg-surface-raised px-2.5 py-1.5 text-[13px] tabular"
           style={{ left: `${(model.sx(hover) / W) * 100}%`, transform: model.sx(hover) > W / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}
         >
           <p className="text-fg-muted">{dateLabels[hover] ?? hover}</p>
@@ -147,7 +147,7 @@ export function LineChart({ points, line = [], from, to, xLabels, dateLabels, un
         </div>
       ) : null}
       {lineLabel ? (
-        <ul className="mt-1 flex gap-4 text-[12px] text-fg-muted">
+        <ul className="mt-2 flex gap-4 text-[13px] text-fg-muted">
           <li>
             <span className="me-1 inline-block size-2 rounded-full bg-fg-muted" aria-hidden />
             {pointsLabel}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Minus, Plus } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
               key={u}
               type="button"
               aria-pressed={unit === u}
-              className={cn("min-h-10 flex-1 rounded-full border text-[14px] font-medium", unit === u ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted")}
+              className="chip flex-1"
               onClick={() => {
                 setUnit(u);
                 setQuantity(u === "serving" ? "1" : u === "ml" ? "250" : "100");
@@ -90,18 +91,18 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
 
       <Field label={unit === "serving" ? t("portion.howMany") : unitLabel(unit)} htmlFor="quantity" error={tr(state.errors?.quantity)}>
         <div className="flex items-center gap-2">
-          <button type="button" aria-label={t("portion.less")} className="size-11 shrink-0 rounded-control border border-border text-xl" onClick={() => setQuantity((q) => String(Math.max(step, round(Number(q) - step))))}>
-            −
+          <button type="button" aria-label={t("portion.less")} className="btn btn-secondary btn-lg size-12 shrink-0 px-0" onClick={() => setQuantity((q) => String(Math.max(step, round(Number(q) - step))))}>
+            <Minus className="size-5" aria-hidden />
           </button>
-          <Input id="quantity" name="quantity" type="number" inputMode="decimal" step={step} min={0} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="text-center text-xl tabular" />
-          <button type="button" aria-label={t("portion.more")} className="size-11 shrink-0 rounded-control border border-border text-xl" onClick={() => setQuantity((q) => String(round(Number(q) + step)))}>
-            +
+          <Input id="quantity" name="quantity" type="number" inputMode="decimal" step={step} min={0} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="text-center text-[22px] font-medium tabular" />
+          <button type="button" aria-label={t("portion.more")} className="btn btn-secondary btn-lg size-12 shrink-0 px-0" onClick={() => setQuantity((q) => String(round(Number(q) + step)))}>
+            <Plus className="size-5" aria-hidden />
           </button>
         </div>
       </Field>
       <div className="flex flex-wrap gap-2">
         {presets.map((p) => (
-          <button key={p} type="button" className={cn("min-h-9 rounded-full border px-3 text-[13px] tabular", Number(quantity) === p ? "border-accent bg-accent-soft" : "border-border text-fg-muted")} onClick={() => setQuantity(String(p))}>
+          <button key={p} type="button" aria-pressed={Number(quantity) === p} className="chip tabular" onClick={() => setQuantity(String(p))}>
             {p}
             {unit === "serving" ? "×" : ` ${unitShort(unit)}`}
           </button>
@@ -118,13 +119,13 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
         </Select>
       </Field>
 
-      <div className="rounded-card bg-surface-raised p-3 tabular">
+      <div className="card tabular">
         {preview ? (
           <>
-            <p className="text-[12px] font-medium uppercase tracking-wide text-fg-muted">
+            <p className="t-label">
               {preview.gramsTotal} {t("unit.g")} {preview.energyOrigin === "computed_4_4_9" ? `· ${t("portion.computed")}` : ""}
             </p>
-            <div className="mt-1 grid grid-cols-4 gap-2 text-center">
+            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
               <Stat label={t("unit.kcal")} v={preview.amounts.kcal} />
               <Stat label={t("macro.protein")} v={preview.amounts.proteinG} unit={t("unit.g")} accent />
               <Stat label={t("macro.carbs")} v={preview.amounts.carbsG} unit={t("unit.g")} />
@@ -132,7 +133,7 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
             </div>
           </>
         ) : (
-          <p className="text-[13px] text-fg-muted">{t("portion.enterAmount")}</p>
+          <p className="text-[16px]">{t("portion.enterAmount")}</p>
         )}
       </div>
 
@@ -141,7 +142,7 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
       </Field>
 
       {state.message ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="field-error">
           {tr(state.message)}
         </p>
       ) : null}
@@ -154,12 +155,12 @@ export function PortionForm({ food, date, slot, entry }: PortionFormProps) {
 
 function Stat({ label, v, unit = "", accent = false }: { label: string; v: number | null; unit?: string; accent?: boolean }) {
   return (
-    <div className={cn("rounded-control py-1", accent && "bg-accent-soft")}>
-      <p className="text-lg font-semibold leading-tight">
+    <div className={cn("rounded-panel py-2", accent && "bg-accent-soft")}>
+      <p className="text-[22px] font-medium leading-tight">
         {v === null ? "–" : Math.round(v)}
         {v === null ? "" : unit}
       </p>
-      <p className="text-[11px] text-fg-muted">{label}</p>
+      <p className="mt-0.5 text-[13px] font-medium text-fg-muted">{label}</p>
     </div>
   );
 }

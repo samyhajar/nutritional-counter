@@ -143,7 +143,6 @@ export const de: Messages = {
   "today.startWorkout": "Training starten",
   "today.move": "Verschieben",
   "today.restDay": "Ruhetag",
-  "today.recover": "Erholen",
   "today.next": "Als Nächstes: {name} am {day}.",
   "today.nothingScheduled": "Diese Woche ist nichts geplant.",
   "today.seePlan": "Zum Plan",
@@ -322,6 +321,8 @@ export const de: Messages = {
   "exercise.note": "Notiz",
   "exercise.notePlaceholder": "Maschinennummer, Sitzeinstellung…",
   "exercise.credit": "Bilder und Anleitungen: free-exercise-db, gemeinfrei.",
+  "exercise.noImage": "Kein Bild",
+  "exercise.frameLabel": "{name}: Bild {n} von {total}. Tippen zum Wechseln.",
   "exercise.inEnglish": "Englischer Name: {name}",
 
   "library.title": "Was trainieren",

@@ -143,7 +143,6 @@ export const ar: Messages = {
   "today.startWorkout": "ابدأ التمرين",
   "today.move": "نقل",
   "today.restDay": "يوم راحة",
-  "today.recover": "استرخِ",
   "today.next": "التالي: {name} يوم {day}.",
   "today.nothingScheduled": "لا شيء مجدول هذا الأسبوع.",
   "today.seePlan": "عرض الخطة",
@@ -322,6 +321,8 @@ export const ar: Messages = {
   "exercise.note": "ملاحظة",
   "exercise.notePlaceholder": "رقم الجهاز، ضبط المقعد…",
   "exercise.credit": "الصور والتعليمات: free-exercise-db، ملكية عامة.",
+  "exercise.noImage": "لا توجد صورة",
+  "exercise.frameLabel": "{name}: الصورة {n} من {total}. اضغط للتبديل.",
   "exercise.inEnglish": "الاسم بالإنجليزية: {name}",
 
   "library.title": "ماذا تتمرّن",

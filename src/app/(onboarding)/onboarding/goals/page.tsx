@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
 import { ageFromBirthDate, estimateGoals, type RateGoal } from "@/features/profile/domain/goal-estimate";
 import { getLatestWeight, getProfile } from "@/features/profile/server/queries";
@@ -38,22 +38,22 @@ export default async function OnboardingGoalsPage() {
   return (
     <>
       <div>
-        <p className="text-[13px] font-medium uppercase tracking-wide text-accent">{t("onboarding.step2")}</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t("onboarding.goalsTitle")}</h1>
-        <p className="mt-2 text-[15px] text-fg-muted">{t("onboarding.goalsIntro")}</p>
+        <p className="t-label">{t("onboarding.step2")}</p>
+        <h1 className="mt-2 text-[28px] leading-tight">{t("onboarding.goalsTitle")}</h1>
+        <p className="mt-2 text-[16px]">{t("onboarding.goalsIntro")}</p>
       </div>
 
       <Card>
         <CardTitle>{t("onboarding.howTitle")}</CardTitle>
-        <CardHint className="mt-1 tabular">
+        <CardHint className="mt-2 tabular">
           {t("onboarding.howLine", { bmr: estimate.bmrKcal, maintenance: estimate.maintenanceKcal, adjustment: `${adjustment >= 0 ? "+" : ""}${adjustment}` })}
         </CardHint>
-        <CardHint className="mt-1">
+        <CardText className="mt-2">
           {t("onboarding.howProtein")}{" "}
-          <Link href="/onboarding" className="underline">
+          <Link href="/onboarding" className="link">
             {t("onboarding.changeInputs")}
           </Link>
-        </CardHint>
+        </CardText>
       </Card>
 
       <GoalsForm

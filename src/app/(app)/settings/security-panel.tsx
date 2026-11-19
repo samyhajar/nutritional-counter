@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardText, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
 import { useClientValue } from "@/lib/hooks/use-client-value";
@@ -65,43 +65,43 @@ export function SecurityPanel({ passkeys }: { passkeys: PasskeyRow[] }) {
   return (
     <Card>
       <CardTitle>{t("security.title")}</CardTitle>
-      <CardHint className="mt-1">{t("security.hint")}</CardHint>
+      <CardText className="mt-1">{t("security.hint")}</CardText>
 
-      <ul className="mt-3 flex flex-col divide-y divide-border">
+      <ul className="mt-4 flex flex-col divide-y divide-border">
         {passkeys.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-            <div className="flex items-center gap-2 text-[15px]">
-              <Fingerprint className="size-4 text-accent" aria-hidden />
+          <li key={p.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
+            <div className="flex items-center gap-3 text-[16px]">
+              <Fingerprint className="size-5 text-fg-muted" aria-hidden />
               <span>{p.name || t("security.passkey")}</span>
             </div>
             <button
               type="button"
               aria-label={t("security.removePasskey", { name: p.name || "" })}
-              className="flex size-11 items-center justify-center rounded-full text-fg-muted hover:text-danger"
+              className="flex size-11 items-center justify-center rounded-full text-fg-muted hover:text-fg"
               disabled={busy}
               onClick={() => removePasskey(p.id)}
             >
-              <Trash2 className="size-4" aria-hidden />
+              <Trash2 className="size-5" aria-hidden />
             </button>
           </li>
         ))}
-        {passkeys.length === 0 ? <li className="py-2 text-[13px] text-fg-muted">{t("security.noPasskeys")}</li> : null}
+        {passkeys.length === 0 ? <li className="py-2 text-[16px]">{t("security.noPasskeys")}</li> : null}
       </ul>
 
-      {message ? <p className="mt-2 text-[13px] text-accent">{message}</p> : null}
+      {message ? <p role="status" className="mt-3 text-[14px] font-medium text-fg">{message}</p> : null}
 
       <ChangePasswordForm />
 
-      <div className="mt-3 flex flex-col gap-2">
+      <div className="mt-4 flex flex-col gap-2">
         {supported ? (
           <Button variant="secondary" full onClick={addPasskey} disabled={busy}>
             <Fingerprint className="size-4" aria-hidden /> {t("security.addPasskey")}
           </Button>
         ) : null}
-        <Button variant="ghost" full onClick={signOut}>
+        <Button variant="secondary" full onClick={signOut}>
           {t("security.signOut")}
         </Button>
-        <Button variant="ghost" full onClick={signOutEverywhere} className="text-danger">
+        <Button variant="danger" full onClick={signOutEverywhere}>
           {t("security.signOutEverywhere")}
         </Button>
       </div>
@@ -153,7 +153,7 @@ function ChangePasswordForm() {
 
   return (
     <details className="mt-3">
-      <summary className="cursor-pointer text-[13px] text-accent">{t("security.changePassword")}</summary>
+      <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center text-[14px]">{t("security.changePassword")}</summary>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-3" noValidate>
         <Field label={t("security.currentPassword")} htmlFor="current-password">
           <Input
@@ -190,7 +190,7 @@ function ChangePasswordForm() {
           />
         </Field>
         {done ? (
-          <p role="status" className="text-[13px] text-accent">
+          <p role="status" className="text-[14px] font-medium text-fg">
             {t("security.passwordChanged")}
           </p>
         ) : null}

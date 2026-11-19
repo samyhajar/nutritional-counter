@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n/client";
 import { LOCALE_NAMES, LOCALES } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils/cn";
 
-/** Three pills: English · Deutsch · العربية. Saves the choice and re-renders the page in it. */
+/** Three chips: English · Deutsch · العربية. Saves the choice and re-renders the page in it. */
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { locale, t } = useI18n();
   const router = useRouter();
@@ -22,10 +22,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           lang={code}
           aria-pressed={locale === code}
           disabled={pending}
-          className={cn(
-            "min-h-10 flex-1 rounded-full border px-3 text-[14px] font-medium transition-colors",
-            locale === code ? "border-accent bg-accent-soft text-fg" : "border-border text-fg-muted",
-          )}
+          className="chip flex-1"
           onClick={() =>
             startTransition(async () => {
               await setLocaleAction(code);

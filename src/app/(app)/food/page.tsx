@@ -36,11 +36,11 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
       title={label}
       subtitle={format(d, "d MMMM yyyy", { locale: dateLocale })}
       action={
-        <nav className="flex items-center gap-1" aria-label={t("common.changeDay")}>
-          <Link href={`/food?date=${addLocalDays(date, -1)}`} aria-label={t("common.previousDay")} className="flex size-11 items-center justify-center rounded-full border border-border">
+        <nav className="flex items-center gap-2" aria-label={t("common.changeDay")}>
+          <Link href={`/food?date=${addLocalDays(date, -1)}`} aria-label={t("common.previousDay")} className="btn btn-secondary size-11 px-0">
             <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
           </Link>
-          <Link href={`/food?date=${addLocalDays(date, 1)}`} aria-label={t("common.nextDay")} className="flex size-11 items-center justify-center rounded-full border border-border">
+          <Link href={`/food?date=${addLocalDays(date, 1)}`} aria-label={t("common.nextDay")} className="btn btn-secondary size-11 px-0">
             <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
           </Link>
         </nav>
@@ -48,7 +48,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
     >
       <Card>
         <MacroSummary protein={day.protein} kcal={day.kcal} carbs={day.carbs} fat={day.fat} incomplete={day.totals.incomplete} />
-        {day.totals.incomplete.length ? <CardHint className="mt-2">{t("macro.incompleteHint")}</CardHint> : null}
+        {day.totals.incomplete.length ? <CardHint className="mt-3">{t("macro.incompleteHint")}</CardHint> : null}
       </Card>
 
       {SLOT_ORDER.map((slot) => (
@@ -56,27 +56,27 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
       ))}
 
       {meals.length ? (
-        <Card>
-          <div className="flex items-baseline justify-between">
+        <Card className="p-0">
+          <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-1">
             <CardTitle>{t("food.savedMeals")}</CardTitle>
-            <Link href="/food/meals" className="text-[13px] text-accent">
+            <Link href="/food/meals" className="link text-[14px]">
               {t("common.manage")}
             </Link>
           </div>
-          <ul className="mt-2 flex flex-col divide-y divide-border">
+          <ul className="flex flex-col divide-y divide-border px-4 pb-2">
             {meals.slice(0, 6).map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 py-2">
+              <li key={m.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-[14px] font-medium">{m.name}</p>
-                  <p className="text-[12px] text-fg-muted tabular">
+                  <p className="truncate text-[16px]">{m.name}</p>
+                  <p className="text-[13px] text-fg-muted tabular">
                     {m.totals.kcal === null ? "–" : Math.round(m.totals.kcal)} {t("unit.kcal")} · P {m.totals.proteinG === null ? "–" : Math.round(m.totals.proteinG)} {t("unit.g")}
                   </p>
                 </div>
-                <form action={logSavedMealAction} className="flex items-center gap-1">
+                <form action={logSavedMealAction}>
                   <input type="hidden" name="mealId" value={m.id} />
                   <input type="hidden" name="date" value={date} />
                   <input type="hidden" name="slot" value={m.defaultSlot ?? "snack"} />
-                  <button type="submit" className="min-h-9 rounded-full border border-accent px-3 text-[13px] font-medium text-accent">
+                  <button type="submit" className="btn btn-secondary px-4">
                     {t("common.log")}
                   </button>
                 </form>
@@ -87,14 +87,14 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
       ) : null}
 
       {day.entries.length === 0 ? (
-        <form action={copyPreviousDayAction}>
+        <form action={copyPreviousDayAction} className="flex justify-center">
           <input type="hidden" name="date" value={date} />
-          <button type="submit" className="w-full text-center text-[13px] text-accent">
+          <button type="submit" className="btn btn-quiet">
             {t("food.copyPrevious")}
           </button>
         </form>
       ) : null}
-      <CardHint className="text-center">{t("food.sources")}</CardHint>
+      <p className="px-2 text-[13px] text-fg-muted">{t("food.sources")}</p>
     </Screen>
   );
 }
@@ -106,37 +106,37 @@ function SlotCard({ slot, date, entries, i18n }: { slot: MealSlot; date: string;
   const slotLabel = t(`slot.${slot}`);
   return (
     <Card className="p-0">
-      <div className="flex items-center justify-between px-4 pt-3 pb-1">
-        <div>
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+        <div className="min-w-0">
           <CardTitle>{slotLabel}</CardTitle>
           {entries.length ? (
-            <p className="text-[12px] text-fg-muted tabular">
+            <p className="text-[13px] text-fg-muted tabular">
               {Math.round(kcal)} {t("unit.kcal")} · {Math.round(protein)} {t("food.gProtein")}
             </p>
           ) : null}
         </div>
-        <Link href={`/food/add?date=${date}&slot=${slot}`} className="flex min-h-9 items-center gap-1 rounded-full bg-accent px-3 text-[13px] font-semibold text-accent-fg" aria-label={t("food.addTo", { slot: slotLabel })}>
+        <Link href={`/food/add?date=${date}&slot=${slot}`} className="btn btn-secondary px-4" aria-label={t("food.addTo", { slot: slotLabel })}>
           <Plus className="size-4" aria-hidden /> {t("common.add")}
         </Link>
       </div>
       {entries.length ? (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-t border-border">
           {entries.map((e) => (
             <li key={e.id}>
-              <Link href={`/food/entry/${e.id}`} className="flex items-center gap-3 px-4 py-2.5">
+              <Link href={`/food/entry/${e.id}`} className="row-link flex min-h-14 items-center gap-3 px-4 py-2.5 last:rounded-b-card">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px]">{e.snapshotName}</p>
-                  <p className="text-[12px] text-fg-muted tabular">
+                  <p className="truncate text-[16px]">{e.snapshotName}</p>
+                  <p className="text-[13px] text-fg-muted tabular">
                     {e.unit === "serving" ? `${Number(e.quantity)} × ${e.servingLabel ?? t("food.serving")}` : `${Number(e.quantity)} ${e.unit === "g" ? t("unit.g") : t("unit.ml")}`}
                     {e.unit !== "g" ? ` · ${Number(e.gramsTotal)} ${t("unit.g")}` : ""}
                     {e.energyOrigin === "computed_4_4_9" ? " · ≈" : ""}
                   </p>
                 </div>
                 <div className="text-end tabular">
-                  <p className="text-[14px] font-medium">
+                  <p className="text-[16px] font-medium">
                     {e.amounts.kcal === null ? "–" : Math.round(e.amounts.kcal)} {t("unit.kcal")}
                   </p>
-                  <p className="text-[12px] text-fg-muted">
+                  <p className="text-[13px] text-fg-muted">
                     {e.amounts.proteinG === null ? "–" : Math.round(e.amounts.proteinG)} {t("food.gP")}
                   </p>
                 </div>
@@ -145,7 +145,7 @@ function SlotCard({ slot, date, entries, i18n }: { slot: MealSlot; date: string;
           ))}
         </ul>
       ) : (
-        <p className="px-4 pb-3 text-[13px] text-fg-muted">{t("food.nothingLogged")}</p>
+        <p className="px-4 pb-4 text-[14px] text-fg-muted">{t("food.nothingLogged")}</p>
       )}
     </Card>
   );

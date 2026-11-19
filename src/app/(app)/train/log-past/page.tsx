@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint } from "@/components/ui/card";
+import { Card, CardText } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { startWorkoutAction } from "@/features/training/server/actions";
 import { listTemplates } from "@/features/training/server/queries";
@@ -25,8 +25,8 @@ export default async function LogPastPage() {
   return (
     <Screen title={t("logPast.title")}>
       <Card>
-        <CardHint>{t("logPast.hint")}</CardHint>
-        <form action={startWorkoutAction} className="mt-3 flex flex-col gap-3">
+        <CardText>{t("logPast.hint")}</CardText>
+        <form action={startWorkoutAction} className="mt-4 flex flex-col gap-4">
           <Field label={t("logPast.session")} htmlFor="templateCode">
             <Select id="templateCode" name="templateCode" required defaultValue={templates[0]?.code}>
               {templates.map((tp) => (

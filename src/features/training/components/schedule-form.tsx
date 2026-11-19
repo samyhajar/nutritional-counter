@@ -17,7 +17,7 @@ const WEEKDAY_KEYS = ["weekday.1", "weekday.2", "weekday.3", "weekday.4", "weekd
 export function ScheduleForm({ templates, rules, t }: { templates: TemplateOption[]; rules: ScheduleRule[]; t: Translate }) {
   const time = rules.find((r) => r.preferredTime)?.preferredTime?.slice(0, 5) ?? "09:30";
   return (
-    <form action={saveScheduleAction} className="flex flex-col gap-3">
+    <form action={saveScheduleAction} className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y divide-border">
         {WEEKDAY_KEYS.map((key, i) => {
           const weekday = i + 1;
@@ -25,10 +25,10 @@ export function ScheduleForm({ templates, rules, t }: { templates: TemplateOptio
           const id = `d${weekday}`;
           return (
             <li key={id} className="flex items-center gap-3 py-2">
-              <label htmlFor={id} className="w-24 shrink-0 text-[14px]">
+              <label htmlFor={id} className="w-24 shrink-0 text-[14px] font-medium">
                 {t(key)}
               </label>
-              <Select id={id} name={id} defaultValue={current} className="min-h-10 flex-1 text-[14px]">
+              <Select id={id} name={id} defaultValue={current} className="min-h-11 flex-1 text-[14px]">
                 <option value="">{t("common.rest")}</option>
                 {templates.map((tp) => (
                   <option key={tp.id} value={tp.id}>
@@ -41,10 +41,10 @@ export function ScheduleForm({ templates, rules, t }: { templates: TemplateOptio
         })}
       </ul>
       <div className="flex items-center gap-3">
-        <label htmlFor="schedule-time" className="w-24 shrink-0 text-[14px]">
+        <label htmlFor="schedule-time" className="w-24 shrink-0 text-[14px] font-medium">
           {t("settings.usualTime")}
         </label>
-        <Input id="schedule-time" name="time" type="time" defaultValue={time} className="min-h-10 flex-1" />
+        <Input id="schedule-time" name="time" type="time" defaultValue={time} className="min-h-11 flex-1" />
       </div>
       <Button type="submit" variant="secondary" full>
         {t("settings.saveWeek")}

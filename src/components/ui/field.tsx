@@ -1,9 +1,6 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { cloneElement, isValidElement, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils/cn";
-
-const controlClass =
-  "min-h-11 w-full rounded-control border border-border bg-surface-raised px-3 text-base text-fg placeholder:text-fg-muted/70 focus:outline-2 focus:outline-offset-1 focus:outline-accent";
 
 interface FieldProps {
   label: string;
@@ -13,28 +10,49 @@ interface FieldProps {
   children: ReactNode;
 }
 
+type ControlProps = { "aria-invalid"?: boolean | "true" | "false"; "aria-describedby"?: string };
+
+/**
+ * A field: a label you can see above the control, 14px at 500, and either a hint
+ * or the error under it. The error names the control through aria-describedby and
+ * marks it aria-invalid, so colour is never the only sign.
+ */
 export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  const describedBy = error ? `${htmlFor}-error` : hint ? `${htmlFor}-hint` : undefined;
+  const control =
+    isValidElement<ControlProps>(children) && describedBy
+      ? cloneElement(children as ReactElement<ControlProps>, {
+          "aria-describedby": [children.props["aria-describedby"], describedBy].filter(Boolean).join(" "),
+          ...(error ? { "aria-invalid": true } : {}),
+        })
+      : children;
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-fg-muted">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={htmlFor} className="text-[14px] font-medium leading-tight text-fg">
         {label}
       </label>
-      {children}
+      {control}
       {error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p id={`${htmlFor}-error`} role="alert" className="field-error">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[13px] text-fg-muted">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="text-[14px] text-fg-muted">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
 }
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(controlClass, className)} {...props} />;
+  return <input className={cn("control", className)} {...props} />;
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(controlClass, "appearance-none", className)} {...props} />;
+  return <select className={cn("control", className)} {...props} />;
+}
+
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn("control", className)} {...props} />;
 }

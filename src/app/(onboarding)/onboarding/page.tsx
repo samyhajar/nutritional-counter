@@ -19,9 +19,9 @@ export default async function OnboardingPage() {
   return (
     <>
       <div>
-        <p className="text-[13px] font-medium uppercase tracking-wide text-accent">{t("onboarding.step1")}</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t("onboarding.title")}</h1>
-        <p className="mt-2 text-[15px] text-fg-muted">{t("onboarding.intro")}</p>
+        <p className="t-label">{t("onboarding.step1")}</p>
+        <h1 className="mt-2 text-[28px] leading-tight">{t("onboarding.title")}</h1>
+        <p className="mt-2 text-[16px]">{t("onboarding.intro")}</p>
       </div>
       <ProfileForm
         intent="onboarding"

@@ -1,0 +1,10 @@
+import { cn } from "@/lib/utils/cn";
+
+/** The app's mark (dealt: "arc"), drawn in the action colour. Decorative: the name beside it carries the meaning. */
+export function Mark({ className, size = 22 }: { className?: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className={cn("shrink-0 fill-accent", className)}>
+      <path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z" />
+    </svg>
+  );
+}

@@ -153,7 +153,6 @@ export const en = {
   "today.startWorkout": "Start workout",
   "today.move": "Move",
   "today.restDay": "Rest day",
-  "today.recover": "Recover",
   "today.next": "Next: {name} on {day}.",
   "today.nothingScheduled": "Nothing scheduled this week.",
   "today.seePlan": "See the plan",
@@ -342,6 +341,8 @@ export const en = {
   "exercise.note": "Note",
   "exercise.notePlaceholder": "Machine number, seat setting…",
   "exercise.credit": "Images and instructions: free-exercise-db, public domain.",
+  "exercise.noImage": "No image",
+  "exercise.frameLabel": "{name}: frame {n} of {total}. Tap to switch.",
   "exercise.inEnglish": "English name: {name}",
 
   // ---- library

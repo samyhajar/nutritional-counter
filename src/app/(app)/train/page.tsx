@@ -4,7 +4,7 @@ import { format } from "date-fns";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { ExerciseImage } from "@/features/training/components/exercise-image";
 import { adherence, weekBounds } from "@/features/training/domain/schedule";
 import { startWorkoutAction } from "@/features/training/server/actions";
@@ -47,41 +47,39 @@ export default async function TrainPage() {
   return (
     <Screen title={t("train.title")} subtitle={week.planned ? t("train.weekDone", { done: week.completed, planned: week.planned }) : t("train.noneThisWeek")}>
       {active ? (
-        <Card className="border-accent">
+        <Card className="border-fg">
           <CardTitle>{t("train.inProgress")}</CardTitle>
           <CardHint className="mt-1">
             {active.templateName} · {t("train.started", { time: format(active.startedAt, "HH:mm") })}
           </CardHint>
-          <Link href={`/train/session/${active.id}`} className="mt-3 block">
-            <Button size="lg" full>
-              {t("today.continueWorkout")}
-            </Button>
+          <Link href={`/train/session/${active.id}`} className="btn btn-primary btn-lg mt-4 w-full">
+            {t("today.continueWorkout")}
           </Link>
         </Card>
       ) : todays.length ? (
         todays.map((p) => (
-          <Card key={p.id} className="border-accent">
+          <Card key={p.id}>
             <CardTitle>{t("train.todayIs", { name: p.template.name })}</CardTitle>
             <CardHint className="mt-1">
               {p.template.focus} · {p.plannedTime ? t("today.around", { time: p.plannedTime.slice(0, 5) }) : t("train.anyTime")}
               {p.variant === "short" ? ` · ${t("train.shortVersion")}` : ""}
             </CardHint>
             {p.status === "completed" ? (
-              <CardHint className="mt-2 text-accent">
+              <CardText className="mt-3">
                 {t("train.completed")}{" "}
                 {p.session ? (
-                  <Link href={`/train/session/${p.session.id}`} className="underline">
+                  <Link href={`/train/session/${p.session.id}`} className="link">
                     {t("train.viewSession")}
                   </Link>
                 ) : null}
-              </CardHint>
+              </CardText>
             ) : (
-              <form action={startWorkoutAction} className="mt-3 flex gap-2">
+              <form action={startWorkoutAction} className="mt-4 flex gap-2">
                 <input type="hidden" name="plannedWorkoutId" value={p.id} />
                 <Button type="submit" size="lg" className="flex-1">
                   {t("train.start", { name: p.template.name })}
                 </Button>
-                <Link href={`/train/planned/${p.id}`} className="flex min-h-13 items-center rounded-control border border-border px-4 text-[15px] font-semibold">
+                <Link href={`/train/planned/${p.id}`} className="btn btn-secondary btn-lg">
                   {t("today.move")}
                 </Link>
               </form>
@@ -91,14 +89,14 @@ export default async function TrainPage() {
       ) : (
         <Card>
           <CardTitle>{t("train.restDay")}</CardTitle>
-          <CardHint className="mt-1">{t("train.restHint")}</CardHint>
-          <details className="mt-2 text-[13px]">
-            <summary className="cursor-pointer text-accent">{t("train.trainAnyway")}</summary>
+          <CardText className="mt-1">{t("train.restHint")}</CardText>
+          <details className="mt-3">
+            <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center text-[14px]">{t("train.trainAnyway")}</summary>
             <div className="mt-2 flex flex-wrap gap-2">
               {templates.map((tp) => (
                 <form key={tp.id} action={startWorkoutAction}>
                   <input type="hidden" name="templateCode" value={tp.code} />
-                  <Button type="submit" variant="secondary" size="sm">
+                  <Button type="submit" variant="secondary">
                     {tp.name}
                   </Button>
                 </form>
@@ -111,56 +109,56 @@ export default async function TrainPage() {
       <Card>
         <CardTitle>{t("train.thisWeek")}</CardTitle>
         <WeekList items={thisWeek} today={today} i18n={i18n} />
-        <CardTitle className="mt-4">{t("train.nextWeek")}</CardTitle>
+        <CardTitle className="mt-5">{t("train.nextWeek")}</CardTitle>
         <WeekList items={nextWeek} today={today} i18n={i18n} />
       </Card>
 
       <Card>
         <CardTitle>{t("train.plan")}</CardTitle>
-        <CardHint className="mt-1">
+        <CardText className="mt-1">
           {rules.length ? weekSummary : t("train.noDays")}.{" "}
-          <Link href="/settings#schedule" className="text-accent underline">
+          <Link href="/settings#schedule" className="link">
             {t("train.changeDays")}
           </Link>
           . {t("train.planHint")}
-        </CardHint>
+        </CardText>
         <ul className="mt-3 flex flex-col divide-y divide-border">
           {templates.map((tp) => (
             <li key={tp.id}>
-              <Link href={`/train/plan/${tp.code}`} className="flex items-center gap-3 py-3">
+              <Link href={`/train/plan/${tp.code}`} className="row-link -mx-2 flex min-h-16 items-center gap-3 rounded-panel px-2 py-3">
                 <div className="flex -space-x-3 rtl:space-x-reverse">
                   {tp.exercises.slice(0, 3).map((e) => (
                     <ExerciseImage key={e.id} images={e.exercise.images.slice(0, 1)} alt="" className="size-10 rounded-full border-2 border-surface" sizes="40px" />
                   ))}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{tp.name}</p>
-                  <p className="truncate text-[13px] text-fg-muted">{tp.exercises.map((e) => e.exercise.name).join(" · ")}</p>
+                  <p className="text-[16px] font-medium">{tp.name}</p>
+                  <p className="truncate text-[14px] text-fg-muted">{tp.exercises.map((e) => e.exercise.name).join(" · ")}</p>
                 </div>
               </Link>
             </li>
           ))}
         </ul>
-        <Link href="/train/library" className="mt-3 block rounded-control border border-border px-3 py-2.5 text-[14px]">
-          <span className="font-semibold text-accent">{t("train.library")}</span>
-          <span className="block text-[12px] text-fg-muted">{t("train.libraryHint")}</span>
+        <Link href="/train/library" className="row-link mt-3 block rounded-panel border border-border-strong px-4 py-3">
+          <span className="block text-[16px] font-medium">{t("train.library")}</span>
+          <span className="block text-[14px] text-fg-muted">{t("train.libraryHint")}</span>
         </Link>
       </Card>
 
       <Card>
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-baseline justify-between gap-3">
           <CardTitle>{t("train.recent")}</CardTitle>
-          <Link href="/train/history" className="text-[13px] text-accent">
+          <Link href="/train/history" className="link text-[14px]">
             {t("common.all")}
           </Link>
         </div>
         {recent.length ? (
-          <ul className="mt-2 flex flex-col divide-y divide-border text-[14px]">
+          <ul className="mt-2 flex flex-col divide-y divide-border text-[16px]">
             {recent.map((s) => (
               <li key={s.id}>
-                <Link href={`/train/session/${s.id}`} className="flex items-center justify-between py-2">
+                <Link href={`/train/session/${s.id}`} className="row-link -mx-2 flex min-h-12 items-center justify-between gap-3 rounded-panel px-2 py-2">
                   <span>{s.templateName}</span>
-                  <span className="text-fg-muted tabular">
+                  <span className="text-[14px] text-fg-muted tabular">
                     {s.localDate}
                     {s.status === "active" ? ` · ${t("common.active")}` : ""}
                   </span>
@@ -169,18 +167,20 @@ export default async function TrainPage() {
             ))}
           </ul>
         ) : (
-          <CardHint className="mt-1">
+          <CardText className="mt-1">
             {t("train.noSessions")}{" "}
-            <Link href="/train/log-past" className="text-accent underline">
+            <Link href="/train/log-past" className="link">
               {t("train.logPast")}
             </Link>{" "}
             {t("train.logPastIf")}
-          </CardHint>
+          </CardText>
         )}
         {recent.length ? (
-          <Link href="/train/log-past" className="mt-2 block text-[13px] text-accent">
-            {t("train.logPast")}
-          </Link>
+          <p className="mt-3">
+            <Link href="/train/log-past" className="link text-[14px]">
+              {t("train.logPast")}
+            </Link>
+          </p>
         ) : null}
       </Card>
     </Screen>
@@ -197,25 +197,20 @@ function WeekList({ items, today, i18n }: { items: Awaited<ReturnType<typeof get
         const isToday = p.plannedDate === today;
         return (
           <li key={p.id}>
-            <Link href={`/train/planned/${p.id}`} className="flex items-center gap-3 py-2">
-              <div className={cn("w-12 shrink-0 text-center", isToday && "text-accent")}>
-                <p className="text-[11px] font-medium uppercase">{format(d, "EEE", { locale: dateLocale })}</p>
-                <p className="text-lg font-semibold leading-tight tabular">{format(d, "d", { locale: dateLocale })}</p>
+            <Link href={`/train/planned/${p.id}`} className="row-link -mx-2 flex min-h-14 items-center gap-3 rounded-panel px-2 py-2">
+              <div className={cn("w-12 shrink-0 text-center", isToday ? "text-fg" : "text-fg-muted")}>
+                <p className="text-[13px] font-medium">{format(d, "EEE", { locale: dateLocale })}</p>
+                <p className="text-[20px] font-medium leading-tight text-fg tabular">{format(d, "d", { locale: dateLocale })}</p>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{p.template.name}</p>
-                <p className="text-[12px] text-fg-muted">
+                <p className="text-[16px] font-medium">{p.template.name}</p>
+                <p className="text-[13px] text-fg-muted">
                   {p.plannedTime ? p.plannedTime.slice(0, 5) : ""}
                   {p.status === "moved" ? ` · ${t("train.movedFrom", { date: p.originalDate })}` : ""}
                   {p.variant === "short" ? ` · ${t("train.short")}` : ""}
                 </p>
               </div>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                  p.status === "completed" ? "bg-accent-soft text-accent" : p.status === "skipped" ? "bg-surface-raised text-fg-muted line-through" : "bg-surface-raised text-fg-muted",
-                )}
-              >
+              <span className={cn("text-[13px] font-medium", p.status === "completed" ? "text-fg" : p.status === "skipped" ? "text-fg-muted line-through" : "text-fg-muted")}>
                 {t(`status.${p.status}`)}
               </span>
             </Link>

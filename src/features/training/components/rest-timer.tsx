@@ -91,18 +91,18 @@ export function RestTimer({ register }: RestTimerProps) {
       aria-live="polite"
       className="fixed inset-x-0 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] z-30 mx-auto max-w-lg px-3 pb-2"
     >
-      <div className="rounded-card border border-border bg-surface shadow-lg">
-        <div className="h-1 overflow-hidden rounded-t-card bg-ring-track">
-          <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />
+      <div className="overflow-hidden rounded-card border border-border-strong bg-surface">
+        <div className="h-1 bg-ring-track">
+          <div className="h-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
-        <div className="flex items-center gap-3 px-4 py-2">
+        <div className="flex items-center gap-2 py-2 ps-4 pe-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium uppercase tracking-wide text-fg-muted">{done ? t("timer.restDone") : t("timer.rest")}</p>
-            <p className="text-2xl font-semibold tabular">{formatSeconds(remaining)}</p>
+            <p className="t-label">{done ? t("timer.restDone") : t("timer.rest")}</p>
+            <p className="t-stat mt-0.5">{formatSeconds(remaining)}</p>
           </div>
           <button
             type="button"
-            className="min-h-11 rounded-control border border-border px-3 text-[13px] font-semibold"
+            className="btn btn-secondary px-4"
             onClick={() => {
               if (pausedRemaining !== null) {
                 setEndsAt(Date.now() + pausedRemaining * 1000);
@@ -116,14 +116,14 @@ export function RestTimer({ register }: RestTimerProps) {
             {pausedRemaining !== null ? t("timer.resume") : t("timer.plus30")}
           </button>
           {pausedRemaining === null && !done ? (
-            <button type="button" aria-label={t("timer.pause")} className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setPausedRemaining(remaining)}>
+            <button type="button" aria-label={t("timer.pause")} className="flex size-11 items-center justify-center rounded-full text-fg-muted hover:text-fg" onClick={() => setPausedRemaining(remaining)}>
               <Pause className="size-5" aria-hidden />
             </button>
           ) : pausedRemaining !== null ? (
             <button
               type="button"
               aria-label={t("timer.resumeLabel")}
-              className="flex size-11 items-center justify-center rounded-full text-fg-muted"
+              className="flex size-11 items-center justify-center rounded-full text-fg-muted hover:text-fg"
               onClick={() => {
                 setEndsAt(Date.now() + pausedRemaining * 1000);
                 setPausedRemaining(null);
@@ -132,7 +132,7 @@ export function RestTimer({ register }: RestTimerProps) {
               <Play className="size-5" aria-hidden />
             </button>
           ) : null}
-          <button type="button" aria-label={t("timer.dismiss")} className="flex size-11 items-center justify-center rounded-full text-fg-muted" onClick={() => setEndsAt(null)}>
+          <button type="button" aria-label={t("timer.dismiss")} className="flex size-11 items-center justify-center rounded-full text-fg-muted hover:text-fg" onClick={() => setEndsAt(null)}>
             <X className="size-5" aria-hidden />
           </button>
         </div>

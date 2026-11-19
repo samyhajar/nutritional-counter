@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint } from "@/components/ui/card";
+import { Card, CardText } from "@/components/ui/card";
 import { PortionForm } from "@/features/nutrition/components/portion-form";
 import { deleteEntryAction, duplicateEntryAction } from "@/features/nutrition/server/actions";
 import { getEntry, getFood } from "@/features/nutrition/server/queries";
@@ -35,7 +35,7 @@ export default async function EntryPage({ params }: PageProps<"/food/entry/[id]"
           entry={{ id: entry.id, quantity: Number(entry.quantity), unit: entry.unit, servingLabel: entry.servingLabel, note: entry.note }}
         />
       ) : (
-        <CardHint>{t("entry.gone")}</CardHint>
+        <CardText className="px-1">{t("entry.gone")}</CardText>
       )}
       <Card>
         <div className="flex flex-col gap-2">
@@ -49,19 +49,19 @@ export default async function EntryPage({ params }: PageProps<"/food/entry/[id]"
           <form action={duplicateEntryAction}>
             <input type="hidden" name="entryId" value={entry.id} />
             <input type="hidden" name="date" value={addLocalDays(entry.localDate, 1)} />
-            <Button type="submit" variant="ghost" full>
+            <Button type="submit" variant="secondary" full>
               {t("entry.copyTomorrow")}
             </Button>
           </form>
           <form action={deleteEntryAction}>
             <input type="hidden" name="entryId" value={entry.id} />
-            <Button type="submit" variant="ghost" full className="text-danger">
+            <Button type="submit" variant="danger" full>
               {t("entry.delete")}
             </Button>
           </form>
         </div>
       </Card>
-      <CardHint>{t("entry.snapshot", { source })}</CardHint>
+      <p className="px-1 text-[13px] text-fg-muted">{t("entry.snapshot", { source })}</p>
     </Screen>
   );
 }

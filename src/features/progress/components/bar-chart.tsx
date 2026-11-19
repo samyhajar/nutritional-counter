@@ -48,7 +48,7 @@ export function BarChart({ bars, xLabels, dateLabels, unit, valueLabel, targetLa
 
   return (
     <div className={cn("relative", className)} dir="ltr">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none text-[10px]" role="img" aria-labelledby={`${id}-title`} onPointerLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none text-[12px]" role="img" aria-labelledby={`${id}-title`} onPointerLeave={() => setHover(null)}>
         <title id={`${id}-title`}>{valueLabel}</title>
         {ticks.map((t) => (
           <g key={t}>
@@ -95,7 +95,7 @@ export function BarChart({ bars, xLabels, dateLabels, unit, valueLabel, targetLa
       </svg>
       {h ? (
         <div
-          className="pointer-events-none absolute top-0 rounded-md border border-border bg-surface-raised px-2 py-1 text-[12px] shadow-sm tabular"
+          className="pointer-events-none absolute top-0 rounded-control border border-border-strong bg-surface-raised px-2.5 py-1.5 text-[13px] tabular"
           style={{ left: `${(sx(hover!) / W) * 100}%`, transform: sx(hover!) > W / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}
         >
           <p className="text-fg-muted">{dateLabels[h.date] ?? h.date}</p>

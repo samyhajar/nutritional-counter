@@ -4,7 +4,7 @@ import { format } from "date-fns";
 
 import { Screen } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { checkinAverages } from "@/features/checkin/domain/recovery";
 import { listCheckins, toCheckinLike } from "@/features/checkin/server/queries";
@@ -85,39 +85,37 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   return (
     <Screen title={t("progress.title")}>
       {sp.error === "weight" ? (
-        <p role="alert" className="rounded-control border border-danger/40 px-3 py-2 text-[13px] text-danger">
+        <p role="alert" className="field-error px-2">
           {t("progress.weightInvalid")}
         </p>
       ) : null}
 
       <Card>
-        <div className="flex items-baseline justify-between gap-3">
-          <CardTitle>{t("progress.bodyWeight")}</CardTitle>
-          <nav aria-label={t("progress.range")} className="flex gap-1 text-[12px]">
-            {(Object.keys(RANGES) as RangeKey[]).map((key) => (
-              <Link
-                key={key}
-                href={{ pathname: "/progress", query: { ...(chosen ? { exercise: chosen.exercise.slug } : {}), range: key } }}
-                aria-current={key === range ? "true" : undefined}
-                className={cn("rounded-full px-2.5 py-1", key === range ? "bg-accent-soft font-semibold text-accent" : "text-fg-muted")}
-              >
-                {t(`progress.range.${key}` as MessageKey)}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <CardTitle>{t("progress.bodyWeight")}</CardTitle>
+        <nav aria-label={t("progress.range")} className="mt-3 flex gap-2">
+          {(Object.keys(RANGES) as RangeKey[]).map((key) => (
+            <Link
+              key={key}
+              href={{ pathname: "/progress", query: { ...(chosen ? { exercise: chosen.exercise.slug } : {}), range: key } }}
+              aria-current={key === range ? "true" : undefined}
+              className="chip flex-1"
+            >
+              {t(`progress.range.${key}` as MessageKey)}
+            </Link>
+          ))}
+        </nav>
         {latest ? (
           <>
-            <p className="mt-1 text-[32px] font-semibold leading-tight">
-              {fmt1(latest.value)} <span className="text-[15px] font-normal text-fg-muted">{t("unit.kg")}</span>
+            <p className="mt-4 t-stat">
+              {fmt1(latest.value)} <span className="text-[16px] font-normal tracking-normal text-fg-muted">{t("unit.kg")}</span>
             </p>
-            <CardHint>
+            <CardHint className="mt-2">
               {long(latest.date)}
               {trendNow ? ` · ${t("progress.trendNow", { weight: fmt1(trendNow.value) })}` : ""}
             </CardHint>
             <CardHint className="mt-0.5">{rate === null ? t("progress.rateUnknown") : t("progress.ratePerWeek", { rate: `${rate > 0 ? "+" : ""}${rate.toFixed(2)}` })}</CardHint>
             <LineChart
-              className="mt-3"
+              className="mt-4"
               points={weights}
               line={trend}
               from={weightFrom}
@@ -129,22 +127,22 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
               pointsLabel={t("progress.measurements")}
               lineLabel={t("progress.trend7")}
             />
-            <details className="mt-2 text-[13px]">
-              <summary className="cursor-pointer text-accent">{t("progress.showValues")}</summary>
+            <details className="mt-2 text-[14px]">
+              <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center">{t("progress.showValues")}</summary>
               <table className="mt-1 w-full tabular">
                 <thead className="text-start text-fg-muted">
                   <tr>
-                    <th className="py-1 text-start font-medium">{t("common.date")}</th>
-                    <th className="py-1 text-end font-medium">{t("progress.measurements")}</th>
-                    <th className="py-1 text-end font-medium">{t("progress.trend7")}</th>
+                    <th className="py-1.5 text-start font-medium">{t("common.date")}</th>
+                    <th className="py-1.5 text-end font-medium">{t("progress.measurements")}</th>
+                    <th className="py-1.5 text-end font-medium">{t("progress.trend7")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {weights.map((w, i) => (
                     <tr key={`${w.date}-${i}`} className="border-t border-border">
-                      <td className="py-1">{long(w.date)}</td>
-                      <td className="py-1 text-end">{fmt1(w.value)}</td>
-                      <td className="py-1 text-end">{trend[i] ? fmt1(trend[i].value) : ""}</td>
+                      <td className="py-1.5">{long(w.date)}</td>
+                      <td className="py-1.5 text-end">{fmt1(w.value)}</td>
+                      <td className="py-1.5 text-end">{trend[i] ? fmt1(trend[i].value) : ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -152,17 +150,17 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
             </details>
           </>
         ) : (
-          <CardHint className="mt-1">{t("progress.weightEmpty")}</CardHint>
+          <CardText className="mt-3">{t("progress.weightEmpty")}</CardText>
         )}
         {/* Keyed on the data so the uncontrolled inputs reset after each log instead of keeping the last values across the soft navigation. */}
-        <form key={`${weights.length}-${latest?.date ?? ""}`} action={logWeightAction} className="mt-4 grid grid-cols-[5.5rem_1fr_auto] items-end gap-2">
+        <form key={`${weights.length}-${latest?.date ?? ""}`} action={logWeightAction} className="mt-5 grid grid-cols-[6rem_1fr_auto] items-end gap-2">
           <Field label={t("progress.weightKg")} htmlFor="weightKg">
             <Input id="weightKg" name="weightKg" type="number" step="0.1" min={20} max={400} inputMode="decimal" required placeholder={latest ? fmt1(latest.value) : "70.0"} />
           </Field>
           <Field label={t("common.date")} htmlFor="weightDate">
             <Input id="weightDate" name="date" type="date" defaultValue={today} max={today} />
           </Field>
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" size="lg" className="px-4">
             {t("progress.logWeight")}
           </Button>
         </form>
@@ -170,28 +168,30 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
 
       <Card>
         <CardTitle>{t("progress.strength")}</CardTitle>
-        <CardHint className="mt-1">{t("progress.strengthHint")}</CardHint>
+        <CardText className="mt-1">{t("progress.strengthHint")}</CardText>
         {chosen ? (
           <>
-            <form method="get" action="/progress" className="mt-3 flex items-end gap-2">
+            <form method="get" action="/progress" className="mt-4 flex items-end gap-2">
               <input type="hidden" name="range" value={range} />
-              <Field label={t("progress.exercise")} htmlFor="exercise">
-                <Select id="exercise" name="exercise" defaultValue={chosen.exercise.slug} className="min-h-10">
-                  {performed.map((p) => (
-                    <option key={p.exercise.id} value={p.exercise.slug}>
-                      {p.exercise.name} · {p.sessions === 1 ? t("progress.sessionOne") : t("progress.sessionsCount", { n: p.sessions })}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Button type="submit" variant="secondary" size="sm" className="min-h-10">
+              <div className="min-w-0 flex-1">
+                <Field label={t("progress.exercise")} htmlFor="exercise">
+                  <Select id="exercise" name="exercise" defaultValue={chosen.exercise.slug}>
+                    {performed.map((p) => (
+                      <option key={p.exercise.id} value={p.exercise.slug}>
+                        {p.exercise.name} · {p.sessions === 1 ? t("progress.sessionOne") : t("progress.sessionsCount", { n: p.sessions })}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <Button type="submit" variant="secondary" size="lg" className="px-4">
                 {t("progress.show")}
               </Button>
             </form>
             {strength.length ? (
               <>
                 <LineChart
-                  className="mt-3"
+                  className="mt-4"
                   points={strength.flatMap((s) => (s.e1Rm === null ? [] : [{ date: s.date, value: s.e1Rm }]))}
                   line={strength.flatMap((s) => (s.e1Rm === null ? [] : [{ date: s.date, value: s.e1Rm }]))}
                   from={strength[0]!.date}
@@ -202,13 +202,13 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                   decimals={1}
                   pointsLabel={t("progress.e1rm")}
                 />
-                <CardTitle className="mt-3 text-[13px] text-fg-muted">{t("progress.lastSessions")}</CardTitle>
-                <ul className="mt-1 flex flex-col divide-y divide-border text-[14px] tabular">
+                <p className="mt-4 t-label">{t("progress.lastSessions")}</p>
+                <ul className="mt-1 flex flex-col divide-y divide-border text-[16px] tabular">
                   {[...strength].reverse().slice(0, 5).map((s) => (
                     <li key={s.sessionId}>
-                      <Link href={`/train/session/${s.sessionId}`} className="flex items-center justify-between py-2">
+                      <Link href={`/train/session/${s.sessionId}`} className="row-link -mx-2 flex min-h-12 items-center justify-between gap-3 rounded-panel px-2 py-2">
                         <span>{long(s.date)}</span>
-                        <span className="text-fg-muted">
+                        <span className="text-[14px] text-fg-muted">
                           {s.bestWeightKg !== null && s.bestReps !== null ? t("progress.bestSet", { weight: s.bestWeightKg, reps: s.bestReps }) : t("common.none")}
                           {s.e1Rm !== null ? ` · ${t("progress.e1rm")} ${fmt1(s.e1Rm)}` : ""}
                         </span>
@@ -218,44 +218,44 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                 </ul>
               </>
             ) : (
-              <CardHint className="mt-2">{t("progress.noStrength")}</CardHint>
+              <CardText className="mt-3">{t("progress.noStrength")}</CardText>
             )}
           </>
         ) : (
-          <CardHint className="mt-2">{t("progress.noStrength")}</CardHint>
+          <CardText className="mt-3">{t("progress.noStrength")}</CardText>
         )}
       </Card>
 
       <Card>
         <CardTitle>{t("progress.nutrition")}</CardTitle>
-        <div className="mt-2 grid grid-cols-2 gap-3 text-[13px]">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {[
             { label: t("progress.last7"), s: n7 },
             { label: t("progress.last30"), s: n30 },
           ].map(({ label, s }) => (
-            <div key={label} className="rounded-control bg-surface-raised p-3">
-              <p className="font-semibold">{label}</p>
+            <div key={label} className="rounded-panel border border-border bg-surface-raised p-3 text-[14px]">
+              <p className="text-[16px] font-medium">{label}</p>
               <p className="text-fg-muted">{t("progress.daysLogged", { logged: s.daysLogged, days: s.daysInRange })}</p>
               {s.avgKcal !== null && s.avgProteinG !== null ? (
                 <>
-                  <p className="mt-1 tabular">{t("progress.avgKcal", { kcal: Math.round(s.avgKcal) })}</p>
+                  <p className="mt-2 tabular">{t("progress.avgKcal", { kcal: Math.round(s.avgKcal) })}</p>
                   <p className="tabular">{t("progress.avgProtein", { protein: Math.round(s.avgProteinG) })}</p>
                   {s.comparableDays ? (
                     <>
-                      <p className="mt-1 text-fg-muted">{t("progress.proteinHit", { n: s.proteinHitDays, total: s.comparableDays })}</p>
+                      <p className="mt-2 text-fg-muted">{t("progress.proteinHit", { n: s.proteinHitDays, total: s.comparableDays })}</p>
                       <p className="text-fg-muted">{t("progress.kcalWithin", { n: s.kcalWithinDays, total: s.comparableDays })}</p>
                     </>
                   ) : null}
                 </>
               ) : (
-                <p className="mt-1 text-fg-muted">{t("progress.noNutrition")}</p>
+                <p className="mt-2 text-fg-muted">{t("progress.noNutrition")}</p>
               )}
             </div>
           ))}
         </div>
         {n30.daysLogged ? (
           <>
-            <CardHint className="mt-3">{t("progress.kcalPerDay")}</CardHint>
+            <p className="mt-4 t-label">{t("progress.kcalPerDay")}</p>
             <BarChart
               className="mt-1"
               bars={bars}
@@ -275,21 +275,21 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
         {recovery.count ? (
           <>
             <CardHint className="mt-1">{t("progress.checkins", { n: recovery.count })}</CardHint>
-            <p className="mt-1 text-[14px] tabular">
+            <CardText className="mt-2 tabular">
               {t("progress.avgEnergy", { v: recovery.energy ?? 0 })} · {t("progress.avgSoreness", { v: recovery.soreness ?? 0 })} · {t("progress.avgSleep", { v: recovery.sleepQuality ?? 0 })}
               {recovery.sleepHours !== null ? ` · ${t("progress.avgSleepHours", { v: recovery.sleepHours })}` : ""}
-            </p>
+            </CardText>
           </>
         ) : (
-          <CardHint className="mt-1">{t("progress.noCheckins")}</CardHint>
+          <CardText className="mt-1">{t("progress.noCheckins")}</CardText>
         )}
       </Card>
 
       <Card>
         <CardTitle>{t("progress.training")}</CardTitle>
         <CardHint className="mt-1">{t("progress.weeksDone", { done: doneTotal, planned: plannedTotal, weeks: TRAINING_WEEKS })}</CardHint>
-        <p className="mt-1 text-[13px] font-medium">{streak ? t("progress.streak", { n: streak }) : t("progress.streakNone")}</p>
-        <ul className="mt-3 flex flex-col gap-1.5 text-[13px]">
+        <CardText className="mt-1 font-medium">{streak ? t("progress.streak", { n: streak }) : t("progress.streakNone")}</CardText>
+        <ul className="mt-4 flex flex-col gap-2 text-[14px]">
           {weeks.map((w) => {
             const slots = Math.max(w.planned, w.completed);
             return (
@@ -297,7 +297,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                 <span className="w-24 shrink-0 text-fg-muted">{t("progress.weekOf", { date: short(w.start) })}</span>
                 <span className="flex flex-1 gap-1" aria-hidden>
                   {Array.from({ length: slots }, (_, i) => (
-                    <span key={i} className={cn("h-2.5 w-5 rounded-full", i < w.completed ? "bg-accent" : "bg-surface-raised")} />
+                    <span key={i} className={cn("h-2.5 w-5 rounded-full", i < w.completed ? "bg-accent" : "bg-ring-track")} />
                   ))}
                 </span>
                 <span className="tabular text-fg-muted">{t("progress.doneOfPlanned", { done: w.completed, planned: w.planned })}</span>
@@ -305,7 +305,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
             );
           })}
         </ul>
-        <CardHint className="mt-3">
+        <CardHint className="mt-4">
           {t("progress.totalSessions", { n: totalSessions })}
           {" · "}
           {milestone ? t("progress.nextMilestone", { left: milestone - totalSessions, milestone }) : t("progress.allMilestones")}

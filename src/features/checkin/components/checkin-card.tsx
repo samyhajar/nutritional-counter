@@ -1,4 +1,4 @@
-import { Card, CardHint, CardTitle } from "@/components/ui/card";
+import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { DailyCheckin } from "@/lib/db/schema";
 import { getI18n } from "@/lib/i18n/server";
@@ -56,39 +56,37 @@ export async function CheckinCard({
 
   return (
     <Card>
-      <div className="flex items-baseline justify-between gap-3">
-        <CardTitle>{t("checkin.title")}</CardTitle>
-        {done ? (
-          <CardHint className={recoveryOk(like) ? "text-accent" : "text-warn"}>
+      <CardTitle>{t("checkin.title")}</CardTitle>
+      {done && like ? (
+        <>
+          <CardHint className="mt-1 tabular">
+            {t("checkin.done", {
+              energy: like.energy,
+              soreness: like.soreness,
+              sleep: like.sleepQuality,
+              hours:
+                like.sleepHours === null
+                  ? ""
+                  : t("checkin.doneHours", { hours: like.sleepHours }),
+            })}
+          </CardHint>
+          <CardText className={recoveryOk(like) ? "mt-2" : "mt-2 text-warn"}>
             {recoveryOk(like)
               ? t("checkin.recoveryOk")
               : t("checkin.recoveryLow")}
-          </CardHint>
-        ) : null}
-      </div>
-      {done && like ? (
-        <CardHint className="mt-1 tabular">
-          {t("checkin.done", {
-            energy: like.energy,
-            soreness: like.soreness,
-            sleep: like.sleepQuality,
-            hours:
-              like.sleepHours === null
-                ? ""
-                : t("checkin.doneHours", { hours: like.sleepHours }),
-          })}
-        </CardHint>
+          </CardText>
+        </>
       ) : (
-        <CardHint className="mt-1">{t("checkin.hint")}</CardHint>
+        <CardText className="mt-1">{t("checkin.hint")}</CardText>
       )}
       {error ? (
-        <p role="alert" className="mt-2 text-[13px] text-danger">
+        <p role="alert" className="field-error mt-3">
           {t("checkin.invalid")}
         </p>
       ) : null}
       {done ? (
-        <details className="mt-2" open={error}>
-          <summary className="cursor-pointer text-[13px] text-accent">
+        <details className="mt-3" open={error}>
+          <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center text-[14px]">
             {t("checkin.edit")}
           </summary>
           {form}
@@ -112,18 +110,18 @@ function CheckinForm({
   back: string;
 }) {
   return (
-    <form action={saveCheckinAction} className="mt-2 flex flex-col gap-3">
+    <form action={saveCheckinAction} className="mt-2 flex flex-col gap-4">
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="back" value={back} />
       {SCALES.map((scale) => (
         <fieldset key={scale.name}>
-          <legend className="flex w-full justify-between text-[13px] font-medium text-fg-muted">
+          <legend className="flex w-full items-baseline justify-between gap-3 text-[14px] font-medium">
             <span>{t(scale.label)}</span>
-            <span className="font-normal">
+            <span className="font-normal text-fg-muted">
               {t(scale.low)} → {t(scale.high)}
             </span>
           </legend>
-          <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+          <div className="mt-2 grid grid-cols-5 gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
               <label key={n} className="cursor-pointer">
                 <input
@@ -140,7 +138,7 @@ function CheckinForm({
                     n,
                   })}
                 />
-                <span className="flex min-h-10 items-center justify-center rounded-control border border-border bg-surface-raised text-[15px] font-medium tabular peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                <span className="chip w-full px-0 text-[16px] tabular peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
                   {n}
                 </span>
               </label>
@@ -148,7 +146,7 @@ function CheckinForm({
           </div>
         </fieldset>
       ))}
-      <label className="flex items-center justify-between gap-3 text-[13px] font-medium text-fg-muted">
+      <label className="flex items-center justify-between gap-3 text-[14px] font-medium">
         {t("checkin.sleepHours")}
         <input
           type="number"
@@ -158,7 +156,7 @@ function CheckinForm({
           max={24}
           inputMode="decimal"
           defaultValue={checkin?.sleepHours ?? ""}
-          className="min-h-10 w-24 rounded-control border border-border bg-surface-raised px-3 text-center text-base text-fg tabular"
+          className="control w-28 text-center tabular"
         />
       </label>
       <Button type="submit" variant="secondary" full>

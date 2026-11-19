@@ -33,19 +33,19 @@ export function InstallHint() {
   const [middle, after = ""] = afterShare.split("\u0001");
 
   return (
-    <div className="flex items-start gap-3 rounded-card border border-accent/40 bg-accent-soft p-3 text-[14px]">
-      <Share className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-      <p className="flex-1">
+    <div className="card flex items-start gap-3">
+      <Share className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
+      <p className="flex-1 text-[16px]">
         {before}
-        <strong>{t("install.share")}</strong>
+        <strong className="font-medium">{t("install.share")}</strong>
         {middle}
-        <strong>{t("install.addToHome")}</strong>
+        <strong className="font-medium">{t("install.addToHome")}</strong>
         {after}
       </p>
       <button
         type="button"
         aria-label={t("common.dismiss")}
-        className="-m-1 flex size-9 items-center justify-center rounded-full text-fg-muted"
+        className="-m-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:text-fg"
         onClick={() => {
           try {
             localStorage.setItem(DISMISS_KEY, "1");
@@ -55,7 +55,7 @@ export function InstallHint() {
           setDismissed(true);
         }}
       >
-        <X className="size-4" aria-hidden />
+        <X className="size-5" aria-hidden />
       </button>
     </div>
   );

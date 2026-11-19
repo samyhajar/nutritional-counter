@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
-const BG = "#171a24";
+const BG = "#1a4be0";
 const OUT = path.join("public", "icons");
 
 async function main() {
@@ -12,7 +12,7 @@ async function main() {
 
   const render = async (size: number, file: string, padding = 0) => {
     const inner = Math.round(size * (1 - padding * 2));
-    const glyph = await sharp(svg).resize(inner, inner).png().toBuffer();
+    const glyph = await sharp(svg).resize(Math.round(inner * 0.6), Math.round(inner * 0.6)).png().toBuffer();
     const png = await sharp({ create: { width: size, height: size, channels: 4, background: BG } })
       .composite([{ input: glyph, gravity: "centre" }])
       .png()

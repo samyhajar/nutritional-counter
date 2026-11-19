@@ -49,3 +49,6 @@ next-env.d.ts
 
 # downloaded datasets
 /.cache
+
+# tasteskill checker state (local only)
+/.taste-skill

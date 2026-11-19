@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
-import { CardHint } from "@/components/ui/card";
 import { PortionForm } from "@/features/nutrition/components/portion-form";
 import { foodDisplayName, foodSecondaryName } from "@/features/nutrition/domain/display";
 import type { MealSlot } from "@/features/nutrition/domain/entry";
@@ -34,13 +33,13 @@ export default async function PortionPage({ params, searchParams }: PageProps<"/
 
   return (
     <Screen title={foodDisplayName(food, locale)} subtitle={[food.brand, foodSecondaryName(food, locale), food.category].filter(Boolean).join(" · ") || undefined}>
-      <CardHint className="tabular">
+      <p className="px-1 text-[14px] text-fg-muted tabular">
         {t("portion.per100", { unit })}: {num(food.kcal) ?? "–"} {t("unit.kcal")} · P {num(food.proteinG) ?? "–"} {t("unit.g")} · C {num(food.carbsG) ?? "–"} {t("unit.g")} · F {num(food.fatG) ?? "–"} {t("unit.g")}
         {food.energyOrigin === "computed_4_4_9" ? ` · ${t("portion.computed")}` : ""}
         {missing.length ? ` · ${t("portion.unknown", { list: missing.join(", ") })}` : ""}
-      </CardHint>
+      </p>
       <PortionForm food={{ ...food, name: foodDisplayName(food, locale), servings: food.servings.map((s) => ({ label: s.label, grams: Number(s.grams) })) }} date={date} slot={slot} />
-      <CardHint>{t("portion.source", { source: food.attribution ?? food.source })}</CardHint>
+      <p className="px-1 text-[13px] text-fg-muted">{t("portion.source", { source: food.attribution ?? food.source })}</p>
     </Screen>
   );
 }
