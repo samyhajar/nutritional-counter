@@ -1,5 +1,19 @@
 # Changelog
 
+## Reminders by push notification (2026-11-19)
+
+- Settings › Reminders: breakfast, lunch and dinner at a chosen time each (only while that meal is still empty), a workout reminder on training days a chosen number of minutes before the planned time (not once the session is running or done), an evening check when nothing was logged, quiet hours and a daily cap. Tables `notification_preference`, `push_subscription`, `notification_log` (migration `0007`).
+- "Turn on reminders on this device" asks for permission, subscribes the device with Web Push (VAPID) and stores the subscription; "Send a test notification" proves the path. On iPhone this needs the app on the Home Screen (iOS 16.4+). Every push shows a notification (`public/sw.js`), which keeps iOS from revoking the subscription; a gone endpoint or five failures in a row drops the device.
+- The tick: `POST /api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` works out each user's local time (profile timezone), sends what is due within the last 20 minutes and logs it, so it is idempotent. A Neon Function (`neon/reminders/index.ts`, slug `reminders`) relays a 15-minute Function Trigger to it; Vercel's daily cron (`vercel.json`) is the fallback, since the Hobby plan allows no more. Reminders are therefore "around" the chosen time.
+- Pure scheduling rules in `src/features/notifications/domain/reminders.ts` with 8 unit tests (window, quiet hours across midnight, cap, done-state checks).
+
+## One system for every screen (2026-11-19)
+
+- The whole app restyled on one dealt system (tasteskill 2.5): Urbanist, a tinted ground with white cards, one blue accent (white-link-blue palette; the dark theme has its own blue), round radius, one button pair, 44px tap targets, nothing under 13px, no shadows or blur. Tokens and component classes live in `src/app/globals.css`.
+- Macros carry one colour each (protein, energy, carbs, fat) on the ring, the bars and the portion preview; the sets were validated for colour-blind separation and contrast on both card surfaces.
+- Settings › Appearance: System, Light or Dark, stored in the `nc.theme` cookie and rendered by the server (no flash). New app icon (arc mark on the action blue).
+- Pills never widen their container (labels clip); Today's actions stack; the exercise thumbnails wrap instead of scrolling sideways.
+
 ## Passwords without email (2026-11-17)
 
 - The app never sends email: registration needs no verification and there is no self-service reset. The login screen now says so and points people to the person who runs the app.

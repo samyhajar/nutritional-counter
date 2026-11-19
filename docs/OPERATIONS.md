@@ -61,6 +61,14 @@ pnpm db:migrate    # applies pending migrations over DATABASE_URL_UNPOOLED
 
 Review the generated SQL before applying. Migrations never run during a Vercel build. Apply to a `dev` branch first when the change is risky, then to `production` from a developer machine. Migrations `0000`–`0002` were applied to `production` on 2026-11-16, `0003`–`0005` (multi-account, exercise translations) on 2026-11-17.
 
+## Reminders (Web Push)
+
+Four Vercel variables (Production): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` address) and `CRON_SECRET` (any long random string). Generate a VAPID pair with `node -e "console.log(require('web-push').generateVAPIDKeys())"`; keep the same values in `.env.local`. Without them Settings › Reminders says the server is not set up and the tick does nothing.
+
+The tick is `POST /api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>`; it answers with counts (users checked, sent, failed). Two callers: the Neon Function `reminders` (`neon/reminders/index.ts`, declared in `neon.ts`), invoked every 15 minutes by a Function Trigger on the production branch and given `APP_URL` and `CRON_SECRET` as its environment; and Vercel's daily cron from `vercel.json` as a fallback (the Hobby plan allows one run a day). Deploy or update the function with `neon deploy --env .env.local` (or `neon functions deploy reminders --src neon/reminders/index.ts --env APP_URL=… --env CRON_SECRET=…`); create the trigger once with the Neon CLI (`neon triggers create`) or the Neon MCP (`create_trigger`, type schedule, cron `*/15 * * * *`). Function logs: `neon logs query --branch production --source function --since 1h`.
+
+Migration `0007` (notification tables) was applied to `production` on 2026-11-19.
+
 ## Backups and restore
 
 - Neon Free keeps 6 hours of point-in-time history and one manual snapshot.

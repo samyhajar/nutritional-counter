@@ -3,6 +3,9 @@ import { headers } from "next/headers";
 
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
+import { RemindersCard } from "@/features/notifications/components/reminders-card";
+import { vapidPublicKey } from "@/features/notifications/server/push";
+import { countDevices, getReminderPrefs } from "@/features/notifications/server/queries";
 import { Screen } from "@/components/layout/screen";
 import { Card, CardHint, CardText, CardTitle } from "@/components/ui/card";
 import { GoalsForm } from "@/features/profile/components/goals-form";
@@ -22,17 +25,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings.title") };
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const session = await requireUserPage();
+  const sp = await searchParams;
   const [{ t }, theme, profile] = await Promise.all([getI18n(), getTheme(), getProfile(session.userId)]);
   const timezone = profile?.timezone ?? "Europe/Vienna";
   const today = todayLocal(timezone);
-  const [goal, history, passkeyList, templates, rules] = await Promise.all([
+  const [goal, history, passkeyList, templates, rules, reminders, devices] = await Promise.all([
     getGoalFor(session.userId, today),
     listGoalVersions(session.userId, 5),
     getAuth().api.listPasskeys({ headers: await headers() }),
     listTemplates(session.userId),
     listActiveRules(session.userId, today),
+    getReminderPrefs(session.userId),
+    countDevices(session.userId),
   ]);
   const passkeys: PasskeyRow[] = passkeyList.map((p) => ({ id: p.id, name: p.name ?? null }));
   const prefs = (profile?.preferences ?? {}) as { rateGoal?: string };
@@ -107,6 +113,8 @@ export default async function SettingsPage() {
           <ScheduleForm templates={templates.map((tp) => ({ id: tp.id, name: tp.name, code: tp.code }))} rules={rules} t={t} />
         </div>
       </Card>
+
+      <RemindersCard prefs={reminders.prefs} devices={devices} publicKey={vapidPublicKey()} t={t} saved={sp.saved === "reminders"} error={sp.error === "reminders"} />
 
       <SecurityPanel passkeys={passkeys} />
 

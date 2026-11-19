@@ -50,6 +50,13 @@
       "when": 1794934486435,
       "tag": "0006_bright_forgotten_one",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795081622137,
+      "tag": "0007_faulty_jack_power",
+      "breakpoints": true
     }
   ]
 }
