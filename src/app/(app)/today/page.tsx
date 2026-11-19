@@ -87,10 +87,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
             {template.focus}
             {todays.plannedTime ? ` · ${t("today.around", { time: todays.plannedTime.slice(0, 5) })}` : ""}
           </CardHint>
-          <ul className="mt-4 flex gap-3 overflow-x-auto pb-1">
+          <ul className="mt-4 grid grid-cols-4 gap-3">
             {template.exercises.map((e) => (
-              <li key={e.id} className="w-20 shrink-0">
-                <ExerciseImage images={e.exercise.images.slice(0, 1)} alt="" className="h-16 w-20" sizes="80px" />
+              <li key={e.id} className="min-w-0">
+                <ExerciseImage images={e.exercise.images.slice(0, 1)} alt="" className="h-14 w-full" sizes="80px" />
                 <p className="mt-1.5 line-clamp-2 text-[13px] leading-tight text-fg-muted">{e.exercise.name}</p>
               </li>
             ))}
@@ -185,17 +185,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
         <CardText className="mt-4">
           {day.entries.length === 0 ? t("today.nothingLogged") : day.protein && day.protein.remaining > 0 ? t("today.proteinToGo", { grams: Math.round(day.protein.remaining) }) : t("today.proteinReached")}
         </CardText>
-        <div className="mt-4 flex gap-2">
-          <Link href={`/food/add?date=${today}&slot=${slotNow}`} className={cn("btn flex-1", active || (todays && todays.status !== "completed") ? "btn-secondary" : "btn-primary")}>
+        <div className="mt-4 flex flex-col gap-2">
+          <Link href={`/food/add?date=${today}&slot=${slotNow}`} className={cn("btn w-full", active || (todays && todays.status !== "completed") ? "btn-secondary" : "btn-primary")}>
             {t("today.logFood")}
           </Link>
           {meals[0] ? (
-            <form action={logSavedMealAction} className="flex-1">
+            <form action={logSavedMealAction}>
               <input type="hidden" name="mealId" value={meals[0].id} />
               <input type="hidden" name="date" value={today} />
               <input type="hidden" name="slot" value={meals[0].defaultSlot ?? "snack"} />
-              <Button type="submit" variant="secondary" full className="truncate">
-                {meals[0].name}
+              <Button type="submit" variant="secondary" full>
+                <span>{t("reco.logMeal", { name: meals[0].name })}</span>
               </Button>
             </form>
           ) : null}

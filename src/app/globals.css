@@ -223,12 +223,22 @@ p {
     line-height: 1;
     font-weight: 500;
     white-space: nowrap;
+    /* a pill never wraps and never widens its container: it clips its label instead */
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
     transition:
       background-color var(--m-out) var(--ease),
       color var(--m-out) var(--ease),
       border-color var(--m-out) var(--ease),
       transform var(--m-press) var(--ease);
+  }
+  .btn > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .btn:hover {
     transition-duration: var(--m-in), var(--m-in), var(--m-in), var(--m-press);
@@ -327,6 +337,11 @@ p {
     font-size: 0.875rem;
     line-height: 1.2;
     font-weight: 500;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       background-color var(--m-out) var(--ease),
